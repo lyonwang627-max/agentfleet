@@ -375,7 +375,7 @@ func (p *PostgresStore) ClaimNextTask(ctx context.Context) (*model.Task, error) 
 			  )
 			  AND (SELECT COUNT(*) FROM tasks r
 				   WHERE r.agent_id = t.agent_id AND r.status = 'running') < a.max_concurrency
-			ORDER BY ` + orderBy + `
+			ORDER BY `+orderBy+`
 			FOR UPDATE OF t SKIP LOCKED
 			LIMIT 1
 		)

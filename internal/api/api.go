@@ -147,7 +147,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/webhooks", s.listWebhooks)
 	mux.HandleFunc("DELETE /api/v1/webhooks/{id}", s.deleteWebhook)
 	mux.HandleFunc("POST /api/v1/webhooks/{id}/ingest/{token}", s.ingestWebhook) // I37 入站回调
-	mux.HandleFunc("POST /api/v1/kb", s.createKB)                                 // K 系列：知识库管理+检索
+	mux.HandleFunc("POST /api/v1/kb", s.createKB)                                // K 系列：知识库管理+检索
 	mux.HandleFunc("GET /api/v1/kb", s.listKB)
 	mux.HandleFunc("DELETE /api/v1/kb/{id}", s.deleteKB)
 	mux.HandleFunc("POST /api/v1/kb/{id}/docs", s.saveKBDoc)
@@ -155,7 +155,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/kb/{id}/docs/{docId}", s.getKBDoc)
 	mux.HandleFunc("DELETE /api/v1/kb/{id}/docs/{docId}", s.deleteKBDoc)
 	mux.HandleFunc("GET /api/v1/kb/search", s.searchKB)
-	mux.HandleFunc("GET /api/v1/agents/{id}/memories", s.listMemories)           // ADR-0003 长期记忆
+	mux.HandleFunc("GET /api/v1/agents/{id}/memories", s.listMemories) // ADR-0003 长期记忆
 	mux.HandleFunc("POST /api/v1/agents/{id}/memories", s.createMemory)
 	mux.HandleFunc("POST /api/v1/memories/{id}/approve", s.approveMemory)
 	mux.HandleFunc("POST /api/v1/memories/{id}/expire", s.expireMemory)
@@ -441,7 +441,7 @@ type taskIn struct {
 	DependsOn   []int64  `json:"depends_on"`
 	WorkspaceID int64    `json:"workspace_id"`
 	SkillIDs    []int64  `json:"skill_ids"`
-	KBIDs       []int64  `json:"kb_ids"` // 绑定知识库（K2：execute 时检索注入）
+	KBIDs       []int64  `json:"kb_ids"`   // 绑定知识库（K2：execute 时检索注入）
 	SquadID     int64    `json:"squad_id"` // 分给小队（I30）：AgentID 需为该队 leader
 	ProjectID   int64    `json:"project_id"`
 	Labels      []string `json:"labels"`

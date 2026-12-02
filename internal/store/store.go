@@ -185,9 +185,9 @@ type AgentPatch struct {
 }
 
 type TaskPatch struct {
-	ProjectID *int64
-	Labels    *[]string
-	SteerNote *string
+	ProjectID    *int64
+	Labels       *[]string
+	SteerNote    *string
 	Title        *string
 	Prompt       *string
 	AgentID      *int64

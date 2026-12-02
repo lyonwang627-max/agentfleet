@@ -54,7 +54,7 @@ func NewMemStoreWithStrategy(name string) *MemStore {
 		agents: map[int64]*model.Agent{}, tasks: map[int64]*model.Task{}, webhooks: map[int64]*model.Webhook{}, memories: map[int64]*model.Memory{}, kbs: map[int64]*model.KnowledgeBase{},
 		kbDocs: map[int64]*model.KBDoc{}, kbChunks: map[int64][]model.KBChunk{},
 		claimStrategy: ClaimStrategyByName(name),
-		runs: map[int64]*model.Run{}, steps: map[int64][]model.RunStep{},
+		runs:          map[int64]*model.Run{}, steps: map[int64][]model.RunStep{},
 		convos: map[int64]*model.Conversation{}, msgs: map[int64][]model.Message{},
 		datasets: map[int64]*model.EvalDataset{}, cases: map[int64][]model.EvalCase{},
 		evalRuns: map[int64]*model.EvalRun{}, automations: map[int64]*model.Automation{},

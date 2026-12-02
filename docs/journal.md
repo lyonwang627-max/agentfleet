@@ -853,3 +853,9 @@
 ## 2026-11-24 维护切片：K 系列浏览器 UI 验收全通过
 
 - /knowledge 页（vite :5173，fleetd --mem + qwen3.5）：导航入口 ✓ / 库行条+文档区（「发布流程 1 段」修复后正确分段数）✓ / 检索试测中文命中（发布检查→seq 1 · 30 分带内容）✓ / 建任务表单 KB chips 出现+点选 accent 高亮（border-accent-dim bg-accent/10 text-accent）✓ / 看板显示绑定任务「发布检查」已完成 ✓ / v4 视觉语言一致（墨绿灰黑+GO 绿激活态+hairline+mono 数据）✓。
+
+## 2026-12-03 维护切片：GitHub Actions CI 门禁（夜间优化 1/N）
+
+- .github/workflows/ci.yml：push/PR 自动校验——go job（gofmt→vet→test -race，go-version-file 读 go.mod，concurrency 防重复跑）+ web job（npm ci→build→vitest，node 22+lockfile 缓存）；与 scripts/ci.sh 语义一致（手动同款）。
+- embedded-postgres 真机冒烟在 ubuntu runner 直接可用（启动失败自动 skip 不假绿——既有 skip 机制正好兜底 CI 环境）。
+- 首跑抓 6 文件 gofmt 残留（近期切片改动未格式化）——gofmt -w 修复；本地 ci.sh 四段全绿。

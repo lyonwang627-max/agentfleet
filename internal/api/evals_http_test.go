@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lyonwang/agentfleet/internal/gateway"
 	"github.com/lyonwang/agentfleet/internal/eval"
+	"github.com/lyonwang/agentfleet/internal/gateway"
 	"github.com/lyonwang/agentfleet/internal/model"
 	"github.com/lyonwang/agentfleet/internal/scheduler"
 	"github.com/lyonwang/agentfleet/internal/store"
@@ -53,7 +53,7 @@ func TestEvalsLifecycleHTTP(t *testing.T) {
 		t.Fatalf("缺 dataset_id 应 400: %d", code)
 	}
 	// 发起评测 → 201 running
-	code, body := call("POST", "/api/v1/evals", `{"agent_id":` + itoaInt64(aid) + `,"dataset_id":` + itoaInt64(did) + `}`)
+	code, body := call("POST", "/api/v1/evals", `{"agent_id":`+itoaInt64(aid)+`,"dataset_id":`+itoaInt64(did)+`}`)
 	if code != 201 {
 		t.Fatalf("createEval 应 201: %d %s", code, body)
 	}

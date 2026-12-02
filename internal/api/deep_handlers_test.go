@@ -24,7 +24,7 @@ func TestApplyPrescriptionHTTP(t *testing.T) {
 		SystemPrompt: "原始提示词", Enabled: true})
 	eid, _ := st.CreateEvalRun(ctx, &model.EvalRun{AgentID: aid, Status: "done",
 		Report: &model.EvalReport{ScoreAvg: 5, PassRate: 50,
-			Cases:       []model.EvalCaseResult{{CaseID: 1, Score: 3, Pass: false}},
+			Cases: []model.EvalCaseResult{{CaseID: 1, Score: 3, Pass: false}},
 			Prescription: &model.Prescription{Diagnosis: "未分点", SystemPromptAddition: "作答必须分点。",
 				Rationale: "结构化", FailureCases: 1}}})
 	// 处方回填 eval 引用（Prescription 结构无循环依赖问题——直接改 report 落库态）

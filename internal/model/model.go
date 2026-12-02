@@ -4,21 +4,21 @@ package model
 import "time"
 
 type Agent struct {
-	ID             int64     `json:"id"`
-	Name           string    `json:"name"`
-	Role           string    `json:"role"`
-	SystemPrompt   string    `json:"system_prompt"`
-	Model          string    `json:"model"`
-	Tools          []string  `json:"tools"`
-	Runner         string    `json:"runner"` // llm | mock
-	MaxConcurrency int       `json:"max_concurrency"`
-	TokenBudget24h int       `json:"token_budget_24h"`
-	DraftConfig    map[string]any `json:"draft_config,omitempty"` // I14 未发布草稿（nil=与线上一致）
-	RampingVersion int                `json:"ramping_version,omitempty"` // I38：灰度目标版本（0=无灰度）
-	RampPct        int                `json:"ramp_pct,omitempty"`        // I38：灰度百分比 [0,100] // 24h token 预算；0=不限
-	Enabled        bool      `json:"enabled"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID             int64          `json:"id"`
+	Name           string         `json:"name"`
+	Role           string         `json:"role"`
+	SystemPrompt   string         `json:"system_prompt"`
+	Model          string         `json:"model"`
+	Tools          []string       `json:"tools"`
+	Runner         string         `json:"runner"` // llm | mock
+	MaxConcurrency int            `json:"max_concurrency"`
+	TokenBudget24h int            `json:"token_budget_24h"`
+	DraftConfig    map[string]any `json:"draft_config,omitempty"`    // I14 未发布草稿（nil=与线上一致）
+	RampingVersion int            `json:"ramping_version,omitempty"` // I38：灰度目标版本（0=无灰度）
+	RampPct        int            `json:"ramp_pct,omitempty"`        // I38：灰度百分比 [0,100] // 24h token 预算；0=不限
+	Enabled        bool           `json:"enabled"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
 }
 
 // 任务状态机：queued -> running -> (review -> queued | done | failed -> queued)
@@ -44,11 +44,11 @@ type Task struct {
 	DependsOn    []int64    `json:"depends_on"`
 	WorkspaceID  int64      `json:"workspace_id,omitempty"` // 绑定执行环境（0=不绑定）
 	SquadID      int64      `json:"squad_id,omitempty"`     // 分给小队（I30：执行时唤醒 leader）
-	ProjectID    int64      `json:"project_id,omitempty"`  // 所属项目（Multica 对标）
-	Labels       []string   `json:"labels,omitempty"`      // 标签（Multica 对标）
-	SteerNote    string     `json:"-"`                     // 运行中插话（Steer，注入后清空）
-	SkillIDs     []int64    `json:"skill_ids,omitempty"`   // 引用的经验（创建时注入 prompt）
-	KBIDs        []int64    `json:"kb_ids,omitempty"`      // 绑定的知识库（K2：execute 时检索注入）
+	ProjectID    int64      `json:"project_id,omitempty"`   // 所属项目（Multica 对标）
+	Labels       []string   `json:"labels,omitempty"`       // 标签（Multica 对标）
+	SteerNote    string     `json:"-"`                      // 运行中插话（Steer，注入后清空）
+	SkillIDs     []int64    `json:"skill_ids,omitempty"`    // 引用的经验（创建时注入 prompt）
+	KBIDs        []int64    `json:"kb_ids,omitempty"`       // 绑定的知识库（K2：execute 时检索注入）
 	RiskLevel    string     `json:"risk_level,omitempty"`   // I29: low|medium|high（审批分级）
 	HandoffCount int        `json:"-"`
 	MaxHandoffs  int        `json:"-"`
@@ -74,18 +74,18 @@ const (
 )
 
 type RunStep struct {
-	Seq           int64  `json:"seq"`
-	ParentSeq     int64  `json:"parent_seq,omitempty"`       // I17：父步 seq（循环观察步挂 decide 步下；0=顶层）
-	Deterministic bool   `json:"deterministic,omitempty"`     // I11：确定性步（tool 调用——重试可结果重放）
-	Replay        bool   `json:"replay,omitempty"`            // I11：本次为重放（观察来自已记录结果，未真实调用）
-	Kind      StepKind       `json:"kind"`
-	Name      string         `json:"name"`
-	Input     map[string]any `json:"input,omitempty"`
-	Output    map[string]any `json:"output,omitempty"`
-	Note      string         `json:"note,omitempty"`
-	LatencyMS int64          `json:"latency_ms"`
-	Tokens    int            `json:"tokens"`
-	CreatedAt time.Time      `json:"created_at"`
+	Seq           int64          `json:"seq"`
+	ParentSeq     int64          `json:"parent_seq,omitempty"`    // I17：父步 seq（循环观察步挂 decide 步下；0=顶层）
+	Deterministic bool           `json:"deterministic,omitempty"` // I11：确定性步（tool 调用——重试可结果重放）
+	Replay        bool           `json:"replay,omitempty"`        // I11：本次为重放（观察来自已记录结果，未真实调用）
+	Kind          StepKind       `json:"kind"`
+	Name          string         `json:"name"`
+	Input         map[string]any `json:"input,omitempty"`
+	Output        map[string]any `json:"output,omitempty"`
+	Note          string         `json:"note,omitempty"`
+	LatencyMS     int64          `json:"latency_ms"`
+	Tokens        int            `json:"tokens"`
+	CreatedAt     time.Time      `json:"created_at"`
 }
 
 type RunStatus string
@@ -159,7 +159,7 @@ type UsageEvent struct {
 type EvalDataset struct {
 	ID          int64     `json:"id"`
 	Name        string    `json:"name"`
-	Version int `json:"version"` // I40：cases 变更自增
+	Version     int       `json:"version"` // I40：cases 变更自增
 	Description string    `json:"description"`
 	CaseCount   int       `json:"cases"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -177,11 +177,11 @@ type EvalRun struct {
 	DatasetID      int64       `json:"dataset_id"`
 	AgentID        int64       `json:"agent_id"`
 	DatasetVersion int         `json:"dataset_version,omitempty"` // I40：评测时的数据集版本（compare 对齐依据）
-	Status    string      `json:"status"` // running | done | failed
-	ScoreAvg  float64     `json:"score_avg"`
-	PassRate  float64     `json:"pass_rate"`
-	Report    *EvalReport `json:"report,omitempty"`
-	CreatedAt time.Time   `json:"created_at"`
+	Status         string      `json:"status"`                    // running | done | failed
+	ScoreAvg       float64     `json:"score_avg"`
+	PassRate       float64     `json:"pass_rate"`
+	Report         *EvalReport `json:"report,omitempty"`
+	CreatedAt      time.Time   `json:"created_at"`
 }
 
 // Prescription RSI 处方（F17）：评测驱动的 system_prompt 改进建议（应用走版本管理可回滚）。
@@ -253,7 +253,7 @@ type Workspace struct {
 	RootPath      string    `json:"root_path"`
 	Branch        string    `json:"branch"`
 	Note          string    `json:"note"`
-	Status        string    `json:"status"` // active | archived
+	Status        string    `json:"status"`                   // active | archived
 	RuntimeStatus string    `json:"runtime_status,omitempty"` // I16：provisioning | ready | degraded（与健康语义正交）
 	RuntimeNote   string    `json:"runtime_note,omitempty"`   // I16：最近一次探测原因
 	CreatedAt     time.Time `json:"created_at"`
@@ -323,12 +323,12 @@ type SquadMember struct {
 
 // Webhook 事件订阅出站配置（I7）：任务/agent 事件回调客户系统 URL。
 type Webhook struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	URL       string    `json:"url"`
-	Secret    string    `json:"secret,omitempty"` // HMAC 密钥（明文仅创建响应返回）
-	Events    []string  `json:"events"`           // 订阅事件 kinds；"*"=全部
-	Active    bool      `json:"active"`
+	ID     int64    `json:"id"`
+	Name   string   `json:"name"`
+	URL    string   `json:"url"`
+	Secret string   `json:"secret,omitempty"` // HMAC 密钥（明文仅创建响应返回）
+	Events []string `json:"events"`           // 订阅事件 kinds；"*"=全部
+	Active bool     `json:"active"`
 	// I7 第 2 轮：投递观测
 	LastStatus     string     `json:"last_status,omitempty"` // ok | http 500 | 投递失败: ...（尾部截断）
 	LastDeliveryAt *time.Time `json:"last_delivery_at,omitempty"`
@@ -368,15 +368,15 @@ type KBChunk struct {
 // Memory agent 长期记忆（ADR-0003）：陈述性事实（知道什么）——与 Skills（操作性 SOP）互补。
 // 写入铁律：不静默写入（抽取走草稿+人审）；注入铁律：确定性注入（预算上限，不跑 LLM）。
 type Memory struct {
-	ID           int64      `json:"id"`
-	AgentID      int64      `json:"agent_id"`
-	Scope        string     `json:"scope"`     // agent | global
-	Kind         string     `json:"kind"`      // fact | preference | decision
-	Content      string     `json:"content"`   // 一句话陈述
-	SourceRunID  int64      `json:"source_run_id,omitempty"`
-	Status       string     `json:"status"`    // draft | active | expired
-	CreatedAt    time.Time  `json:"created_at"`
-	ApprovedAt   *time.Time `json:"approved_at,omitempty"`
+	ID          int64      `json:"id"`
+	AgentID     int64      `json:"agent_id"`
+	Scope       string     `json:"scope"`   // agent | global
+	Kind        string     `json:"kind"`    // fact | preference | decision
+	Content     string     `json:"content"` // 一句话陈述
+	SourceRunID int64      `json:"source_run_id,omitempty"`
+	Status      string     `json:"status"` // draft | active | expired
+	CreatedAt   time.Time  `json:"created_at"`
+	ApprovedAt  *time.Time `json:"approved_at,omitempty"`
 }
 
 // SSE 事件

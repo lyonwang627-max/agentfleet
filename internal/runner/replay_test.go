@@ -23,8 +23,8 @@ func TestReplayToolHit(t *testing.T) {
 		`{"reply":"基于重放观察完成"}`,
 	}, &seenUsers)
 	res, err := NewLLM(llm).Execute(ctx, ExecRequest{
-		Agent:   model.Agent{Name: "t", Model: "mock"},
-		Task:    model.Task{Title: "重试任务", Prompt: "做事"},
+		Agent: model.Agent{Name: "t", Model: "mock"},
+		Task:  model.Task{Title: "重试任务", Prompt: "做事"},
 		Recorder: func(_ context.Context, s *model.RunStep) error {
 			_, err := st.AppendStep(ctx, rid, s)
 			return err
@@ -72,8 +72,8 @@ func TestReplayMissFallsThrough(t *testing.T) {
 		`{"reply":"按引导收尾"}`,
 	}, &seenUsers)
 	_, err := NewLLM(llm).Execute(ctx, ExecRequest{
-		Agent:   model.Agent{Name: "t", Model: "mock"},
-		Task:    model.Task{Title: "重试任务", Prompt: "做事"},
+		Agent: model.Agent{Name: "t", Model: "mock"},
+		Task:  model.Task{Title: "重试任务", Prompt: "做事"},
 		Recorder: func(_ context.Context, s *model.RunStep) error {
 			_, err := st.AppendStep(ctx, rid, s)
 			return err
@@ -110,8 +110,8 @@ func TestNoReplayChannelWhenZero(t *testing.T) {
 		`{"reply":"真实执行后收尾"}`,
 	}, nil)
 	if _, err := NewLLM(llm).Execute(ctx, ExecRequest{
-		Agent:   model.Agent{Name: "t", Model: "mock"},
-		Task:    model.Task{Title: "replay 清零任务", Prompt: "做事"},
+		Agent: model.Agent{Name: "t", Model: "mock"},
+		Task:  model.Task{Title: "replay 清零任务", Prompt: "做事"},
 		Recorder: func(_ context.Context, s *model.RunStep) error {
 			_, err := st.AppendStep(ctx, rid, s)
 			return err

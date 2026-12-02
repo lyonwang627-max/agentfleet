@@ -25,7 +25,7 @@ const (
 type Dispatcher struct {
 	Store    store.Store
 	Client   *http.Client
-	Interval time.Duration // 扫描周期
+	Interval time.Duration    // 扫描周期
 	timeNow  func() time.Time // 可替换时钟（重试退避测试注入；实例字段避免包级 race）
 
 	mu      sync.Mutex
@@ -161,8 +161,8 @@ func (d *Dispatcher) dispatch(ctx context.Context, h *model.Webhook, ev model.Ev
 	}
 	rt.attempt = attempt
 	rt.nextRetry = d.timeNow().Add(backoff)
-		slog.Warn("webhook 投递失败，退避重试", "hook_id", h.ID, "event", ev.Kind,
-			"attempt", attempt, "backoff_s", backoff.Seconds(), "err", err)
+	slog.Warn("webhook 投递失败，退避重试", "hook_id", h.ID, "event", ev.Kind,
+		"attempt", attempt, "backoff_s", backoff.Seconds(), "err", err)
 }
 
 // currSeq 并发安全读。
@@ -171,4 +171,3 @@ func (d *Dispatcher) currSeq() int64 {
 	defer d.mu.Unlock()
 	return d.lastSeq
 }
-

@@ -32,9 +32,9 @@ type ccEvent struct {
 	Subtype string `json:"subtype,omitempty"`
 	Message *struct {
 		Content []struct {
-			Type string          `json:"type"` // text | tool_use | tool_result
-			Text string          `json:"text,omitempty"`
-			Name string          `json:"name,omitempty"`
+			Type  string          `json:"type"` // text | tool_use | tool_result
+			Text  string          `json:"text,omitempty"`
+			Name  string          `json:"name,omitempty"`
 			Input json.RawMessage `json:"input,omitempty"`
 		} `json:"content"`
 	} `json:"message,omitempty"`

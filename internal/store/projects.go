@@ -12,7 +12,8 @@ import (
 // ---- Projects + TaskComments：MemStore ----
 
 func (m *MemStore) CreateProject(_ context.Context, pr *model.Project) (int64, error) {
-	m.mu.Lock(); defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.nextID++
 	pr.ID = m.nextID
 	pr.CreatedAt = time.Now()
@@ -25,7 +26,8 @@ func (m *MemStore) CreateProject(_ context.Context, pr *model.Project) (int64, e
 }
 
 func (m *MemStore) GetProject(_ context.Context, id int64) (*model.Project, error) {
-	m.mu.RLock(); defer m.mu.RUnlock()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	pr, ok := m.projects[id]
 	if !ok {
 		return nil, fmt.Errorf("project %d: %w", id, ErrNotFound)
@@ -35,7 +37,8 @@ func (m *MemStore) GetProject(_ context.Context, id int64) (*model.Project, erro
 }
 
 func (m *MemStore) ListProjects(_ context.Context) ([]model.Project, error) {
-	m.mu.RLock(); defer m.mu.RUnlock()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	out := make([]model.Project, 0, len(m.projects))
 	for _, pr := range m.projects {
 		out = append(out, *pr)
@@ -44,7 +47,8 @@ func (m *MemStore) ListProjects(_ context.Context) ([]model.Project, error) {
 }
 
 func (m *MemStore) DeleteProject(_ context.Context, id int64) error {
-	m.mu.Lock(); defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if _, ok := m.projects[id]; !ok {
 		return fmt.Errorf("project %d: %w", id, ErrNotFound)
 	}
@@ -53,7 +57,8 @@ func (m *MemStore) DeleteProject(_ context.Context, id int64) error {
 }
 
 func (m *MemStore) AddTaskComment(_ context.Context, c *model.TaskComment) (int64, error) {
-	m.mu.Lock(); defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.nextID++
 	c.ID = m.nextID
 	c.CreatedAt = time.Now()
@@ -63,7 +68,8 @@ func (m *MemStore) AddTaskComment(_ context.Context, c *model.TaskComment) (int6
 }
 
 func (m *MemStore) ListTaskComments(_ context.Context, taskID int64) ([]model.TaskComment, error) {
-	m.mu.RLock(); defer m.mu.RUnlock()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	out := []model.TaskComment{}
 	for _, c := range m.taskComments {
 		if c.TaskID == taskID {

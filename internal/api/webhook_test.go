@@ -177,11 +177,11 @@ func TestIngestWebhookHTTP(t *testing.T) {
 	}
 
 	// 无效 token → 401
-	if w := call(hid, "bad-token", `{"agent_id":` + itoaInt64(aid) + `,"title":"t","prompt":"p"}`); w.Code != 401 {
+	if w := call(hid, "bad-token", `{"agent_id":`+itoaInt64(aid)+`,"title":"t","prompt":"p"}`); w.Code != 401 {
 		t.Fatalf("无效 token 应 401: %d", w.Code)
 	}
 	// 缺字段 → 400
-	if w := call(hid, token, `{"agent_id":` + itoaInt64(aid) + `}`); w.Code != 400 {
+	if w := call(hid, token, `{"agent_id":`+itoaInt64(aid)+`}`); w.Code != 400 {
 		t.Fatalf("缺 title/prompt 应 400: %d", w.Code)
 	}
 	// agent 不存在 → 400
@@ -189,7 +189,7 @@ func TestIngestWebhookHTTP(t *testing.T) {
 		t.Fatalf("agent 不存在应 400: %d", w.Code)
 	}
 	// 正常 → 201 建任务 + webhook 标签 + 事件留痕
-	w := call(hid, token, `{"agent_id":` + itoaInt64(aid) + `,"title":"告警进站","prompt":"处理告警","priority":8,"labels":["ops"]}`)
+	w := call(hid, token, `{"agent_id":`+itoaInt64(aid)+`,"title":"告警进站","prompt":"处理告警","priority":8,"labels":["ops"]}`)
 	if w.Code != 201 {
 		t.Fatalf("正常应 201: %d %s", w.Code, w.Body.String())
 	}

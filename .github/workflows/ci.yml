@@ -1,0 +1,51 @@
+# CI 门禁：push/PR 自动校验（与 scripts/ci.sh 语义一致——手动跑同款四段）。
+# 真机冒烟：embedded-postgres 在 ubuntu runner 直接可用（启动失败自动 skip，不假绿）。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt
+        run: |
+          UNFORMATTED=$(gofmt -l ./cmd ./internal)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "以下文件未格式化："
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+      - run: go vet ./...
+      - name: go test (-race)
+        run: go test ./... -count=1 -race
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
