@@ -20,8 +20,8 @@ body `{"name":"coder","role":"后端开发","system_prompt":"你是…","model":
 
 ## Tasks（任务系统）
 ### POST /tasks
-body `{"title":"修复登录超时 bug","prompt":"详细任务说明…","agent_id":1,"priority":5,"depends_on":[3,7]}`
-→ `{"id":101,"status":"queued"}`（priority 1-9，9 最高；depends_on 为前置任务 id）
+body `{"title":"修复登录超时 bug","prompt":"详细任务说明…","agent_id":1,"priority":5,"depends_on":[3,7],"kb_ids":[5],"skill_ids":[2]}`
+→ `{"id":101,"status":"queued"}`（priority 1-9，9 最高；depends_on 为前置任务 id；kb_ids 绑定知识库 execute 时检索注入；skill_ids 引用经验）
 ### GET /tasks?status=queued|running|review|done|failed&agent_id= → items:
 `{"id","title","status","priority","agent_id","agent_name","created_at","started_at","finished_at","blocked_by":[3]}`
 ### GET /tasks/{id} → 上述 + `prompt","result","error","deps":[{"id","title","status"}]`
@@ -143,6 +143,7 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 | `/tasks` | 任务看板（kanban：queued/running/review/done/failed，拖拽改优先级可简化为按钮） | /tasks* |
 | `/tasks/:id` | 任务详情 + run 列表 + Trace 瀑布图 | /tasks/{id} /runs/{id} |
 | `/agents/:id` | Agent 详情（配置编辑 + 统计 + 近期 runs） | /agents/{id} |
+| `/knowledge` | 知识库管理（建库/传文档/检索试测） | /kb* |
 | `/chat` | Agent 试聊台 | /chat |
 | `/evals` | 评测中心（发起/报告/对比） | /evals* /eval-datasets |
 | `/usage` | 用量看板 | /usage |
@@ -155,3 +156,22 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 - `GET /api/v1/tasks/{id}/dag` — I20 依赖子图 `{nodes, edges, cycle}`
 - runs/steps additive 字段：`parent_run_id`/`agent_version`/`session_id`（runs）、`parent_seq`/`deterministic`/`replay`（steps）
 - agents additive 字段：`draft_config`/`has_unpublished_changes`（I14）；publish 语义 = 草稿落线 + 版本快照
+
+## 增量端点（2026-11-20/24 补登：知识库 K 系列 + 长期记忆 M1/M2）
+
+### 知识库（K 系列）——agent 的陈述性知识底座（与 Skills=操作性 SOP 互补）
+
+- `POST /api/v1/kb` body `{"name","description"?}` → `{"id"}`；`GET /api/v1/kb` → `{items:[{id,name,description,doc_count,created_at}],total}`；`DELETE /api/v1/kb/{id}`（级联删文档与分段）
+- `POST /api/v1/kb/{id}/docs` body `{"name","content"}` → `{"id","chunks"}`（**自动分段**：≤500 字/段，段落边界优先；响应回填分段数）
+- `GET /api/v1/kb/{id}/docs` → `{items:[{id,name,chunks,created_at}],total}`（不带全文）；`GET /api/v1/kb/{id}/docs/{docId}`（含全文）；`DELETE /api/v1/kb/{id}/docs/{docId}`
+- `GET /api/v1/kb/search?q=&kb_id=&top=3` → `{items:[{id,doc_id,kb_id,seq,content,doc_name,score}],total}`（kb_id=0 跨库；关键词命中计分，中文 2-gram 切词）
+- builtin 工具 `builtin:kb_search` 已入统一工具池（I8）——agent 可主动检索
+- tasks additive 字段：`kb_ids`（创建 body 与回读）——绑定后 execute 按标题+prompt 检索注入「参考资料（知识库检索）」段（每库 top4、总预算 8 条/3000 字符；KB 已删 fail-open 跳过）；缺失 KB 创建即 400
+
+### 长期记忆（ADR-0003 M1/M2）——跨会话陈述性事实（写入不静默、注入确定性两条铁律）
+
+- `GET /api/v1/agents/{id}/memories?status=active` → `{items:[{id,scope,kind,content,source_run_id,status,created_at}]}`；status 缺省=全部（draft/active/expired）
+- `POST /api/v1/agents/{id}/memories` body `{"content","kind":"fact|preference|decision"}` → `{"id","status":"active"}`（手动直写）
+- `POST /api/v1/memories/{id}/approve`（草稿生效）/ `POST /api/v1/memories/{id}/expire`（人工失效）/ `DELETE /api/v1/memories/{id}`
+- 注入语义：execute 时 active 记忆确定性注入「已知背景（长期记忆）」段（≤10 条 + ≤2000 字符，超限最近的优先）；M2 = run 完成后 judge 旁路抽取 0-3 条落 draft 池（不自动生效，人审 approve 后 active）
+
