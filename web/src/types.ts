@@ -66,6 +66,8 @@ export interface TaskSummary {
   started_at: string | null;
   finished_at: string | null;
   blocked_by: number[];
+  kb_ids?: number[];     // 绑定知识库（K2：execute 检索注入）
+  skill_ids?: number[];  // 引用经验
 }
 export interface TaskDep {
   id: number;

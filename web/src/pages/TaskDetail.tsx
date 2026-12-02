@@ -159,6 +159,25 @@ export default function TaskDetail() {
               <span className="text-accent">#{t.blocked_by.join(', #')}</span>
             </Field>
           )}
+          {(t.kb_ids?.length ?? 0) > 0 && t.kb_ids && (
+            <Field label="绑定知识库">
+              <span className="text-fg">
+                {t.kb_ids.map((id) => (
+                  <Link key={id} to="/knowledge" className="text-accent hover:underline">
+                    #{id}
+                  </Link>
+                )).reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, ' · ', el] : [el]), [])}
+                <span className="ml-1.5 text-muted">（执行时检索注入）</span>
+              </span>
+            </Field>
+          )}
+          {(t.skill_ids?.length ?? 0) > 0 && t.skill_ids && (
+            <Field label="引用经验">
+              <span className="text-fg">
+                {t.skill_ids.map((id) => `#${id}`).join(' · ')}
+              </span>
+            </Field>
+          )}
         </div>
         <div className="mt-3">
           <div className="mb-1 text-[11px] text-muted">Prompt</div>
