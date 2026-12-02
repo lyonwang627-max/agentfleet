@@ -40,6 +40,8 @@ docker compose up -d   # postgres + fleetd + web 一键起
 9. **群聊会话 `/room`**：一条共享消息流 `@agent` 唤醒（链式互 @、深度防爆炸）；@all 由模型从花名册智能选人（候选集收窄）
 10. **任务依赖图 `/tasks/13`**：`depends_on` 渲染 SVG 依赖图（层级布局 + 环检测红色警示）；trace 瀑布图缩进展示工具循环嵌套
 11. **草稿/发布 `/agents/1`**：PATCH 只进草稿（在途 run 免疫）→「未发布变更」徽章 → 「发布草稿」落线 + 版本链快照
+12. **知识库 `/knowledge`**：建库 → 粘贴文档（自动分段，≤500 字/段）→ 「检索试测」框验证命中 → 建任务勾选知识库（chips 多选）→ agent 执行时自动注入「参考资料（知识库检索）」段；也可经 `builtin:kb_search` 工具主动查询（被动 RAG + 主动检索双通道）
+13. **长期记忆**：任务完成后 judge 旁路抽取事实落 draft 池（`POST /agents/{id}/memories` 手动直写）→ 人审 approve 生效 → 后续任务自动注入「已知背景（长期记忆）」段（≤10 条预算，写入不静默/注入确定性）
 
 ## 架构
 
@@ -57,6 +59,7 @@ flowchart TB
         HOOK["webhook dispatcher<br/>HMAC 签名 · 指数退避重试"]
         RT["runtime<br/>workspace 健康三态（local/docker）"]
         EVAL["eval · LLM-as-judge<br/>（旁路，不占队列）"]
+        CTX["知识库 kb（检索注入）<br/>长期记忆 memories（人审闭环）<br/>Skills 经验——执行副本确定性注入"]
         STORE["store 接口 · 双实现"]
     end
 
@@ -70,6 +73,7 @@ flowchart TB
     API --> SCHED
     HOOK -. "任务事件回调客户系统" --> EXT["客户告警/工单系统"]
     SCHED -- "EnsureReady" --> RT
+    SCHED -- "参考资料/已知背景/经验注入" --> CTX
     SCHED --> RUNNER
     RUNNER -- "决策/生成" --> GW
     RUNNER -- "tools/call" --> MCP
