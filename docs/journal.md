@@ -865,3 +865,7 @@
 - api-contract.md 补登漂移：K 系列七端点（含分段/检索语义/builtin:kb_search/kb_ids 注入预算）/ 记忆五端点（approve/expire 生命周期）/ tasks 创建 body 补 kb_ids+skill_ids / 页面映射补 /knowledge。
 - **CI 首跑抓潜伏大雷：cmd/fleetd/ 从未入库**——.gitignore 裸名 `fleetd`（无斜杠）匹配任意层级，把同名源码目录整个忽略；开源数周任何人 clone 都编译不出二进制（本地文件在、测试全绿完全掩蔽）。修复=`/fleetd` 仅匹配根产物 + 补录 cmd/（f298fdb）→ CI 全绿（1m44s）。
 - **教训（面试硬货）：裸名 ignore 是 gitignore 最常见误伤模式；「本地全绿」≠「仓库健康」——clone 视角验证只有 CI 能做，CI 门禁第一天就回本。**
+
+## 2026-12-03 维护切片：ADR-0004 知识库检索设计（夜间优化 3/N）
+
+- docs/adr/0004：定位三角（Skills=SOP/记忆=自产事实/知识库=人注入文档，三段注入通道与预算表）→ 检索器 v1→v2 演进（strings.Fields 中文整词必漏检→kbQueryTerms 2-gram，段间 AND 防刷分语义段级保持/段内 OR 召回优先，ES CJK bigram 同款零词典）→ 零 embedding 四条论证（规模/需求可解释性/成本/升级触发显式化）→ 集成形态（显式绑定创建即校验 vs 执行 fail-open 的时点严格度）→ 面试讲点四条。
