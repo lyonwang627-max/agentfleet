@@ -875,3 +875,7 @@
 - llm runner 汇总 decide 步 input 恒落 `prompt_head`（600 rune 任务段）+ `prompt_tail`（600 rune 尾部——注入段/工具清单所在）——检索注入/记忆注入/经验注入是否生效 trace 直接可见（此前 decide input 只落 model/steps 摘要，K2 验收时发现的观测缺口）。
 - 坑：runToolLoop 的 steps 计数「直达任务=1」（首轮 decide 即 1 步）——初版 `steps==0` 条件永不成立，debug 打印抓回；锚点改汇总 decide 单点落（每 run 恒存在，不与 decide-turn 双份）。
 - tailRunes rune 安全截尾 helper + 2 组断言（head 含任务段/tail 含「参考资料」注入段；短文原样/长文截尾）。
+
+## 2026-12-03 维护切片：Knowledge 页前端测试（夜间优化 5/N）
+
+- 3 组：库行条渲染（库名/文档数/描述）/ 选中展开文档区（分段数列表聚合口径+加文档表单出现）/ 检索试测命中（Enter 触发→doc 名/seq/计分/内容）。web 测试 9→12。
