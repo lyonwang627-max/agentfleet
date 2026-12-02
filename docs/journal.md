@@ -869,3 +869,9 @@
 ## 2026-12-03 维护切片：ADR-0004 知识库检索设计（夜间优化 3/N）
 
 - docs/adr/0004：定位三角（Skills=SOP/记忆=自产事实/知识库=人注入文档，三段注入通道与预算表）→ 检索器 v1→v2 演进（strings.Fields 中文整词必漏检→kbQueryTerms 2-gram，段间 AND 防刷分语义段级保持/段内 OR 召回优先，ES CJK bigram 同款零词典）→ 零 embedding 四条论证（规模/需求可解释性/成本/升级触发显式化）→ 集成形态（显式绑定创建即校验 vs 执行 fail-open 的时点严格度）→ 面试讲点四条。
+
+## 2026-12-03 维护切片：decide 步 prompt 观测锚点（夜间优化 4/N）
+
+- llm runner 汇总 decide 步 input 恒落 `prompt_head`（600 rune 任务段）+ `prompt_tail`（600 rune 尾部——注入段/工具清单所在）——检索注入/记忆注入/经验注入是否生效 trace 直接可见（此前 decide input 只落 model/steps 摘要，K2 验收时发现的观测缺口）。
+- 坑：runToolLoop 的 steps 计数「直达任务=1」（首轮 decide 即 1 步）——初版 `steps==0` 条件永不成立，debug 打印抓回；锚点改汇总 decide 单点落（每 run 恒存在，不与 decide-turn 双份）。
+- tailRunes rune 安全截尾 helper + 2 组断言（head 含任务段/tail 含「参考资料」注入段；短文原样/长文截尾）。

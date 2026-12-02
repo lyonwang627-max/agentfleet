@@ -263,8 +263,13 @@ func (r *LLMRunner) Execute(ctx context.Context, req ExecRequest) (Result, error
 		return Result{}, fmt.Errorf("llm: %w", loopErr)
 	}
 
-	emit(model.StepLLM, "decide", map[string]any{"model": req.Agent.Model, "steps": steps,
-		"observations": len(observations)},
+	// K2 观测锚点：执行副本 prompt 的 head/tail（head=任务段 / tail=注入段+工具清单）
+	// ——检索注入/记忆注入/经验注入是否生效在 trace 直接可见；汇总 decide 恒存在单点落
+	decideIn := map[string]any{"model": req.Agent.Model, "steps": steps,
+		"observations": len(observations),
+		"prompt_head":  head(user, 600),
+		"prompt_tail":  tailRunes(user, 600)}
+	emit(model.StepLLM, "decide", decideIn,
 		map[string]any{"handoff_to": d.HandoffTo, "needs_approval": d.NeedsApproval, "reply_head": head(d.Reply, 200)},
 		latency, totalTokens)
 
@@ -278,6 +283,15 @@ func (r *LLMRunner) Execute(ctx context.Context, req ExecRequest) (Result, error
 }
 
 func itoa(n int) string { return fmt.Sprintf("%d", n) }
+
+// tailRunes rune 安全尾部截取（注入段/工具清单在执行副本 prompt 末尾——观测看 tail）
+func tailRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[len(r)-n:])
+}
 
 // mustJSON map→JSON（Go json.Marshal 对 map 键排序，同参数序列化确定）
 func mustJSON(v any) string {

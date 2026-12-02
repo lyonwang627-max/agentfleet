@@ -234,3 +234,41 @@ func TestBuildSystemPrompt(t *testing.T) {
 		t.Fatalf("缺省人格不符: %q", p2)
 	}
 }
+
+// K2 观测锚点：decide 步 input 落执行副本 prompt head/tail（注入段在尾部可见）。
+func TestLLMExecutePromptObservability(t *testing.T) {
+	llm := newTestLLM([]string{`{"reply":"完成","tool":"","handoff_to":"","needs_approval":false}`}, nil)
+	var steps []*model.RunStep
+	req := llmReq(llm, &steps)
+	req.Task.Prompt = "检查发布要点\n\n[参考资料（知识库检索）]\n- [运维手册 · 发布流程] 灰度 5% 观察 P99"
+	if _, err := NewLLM(llm).Execute(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	var decide *model.RunStep
+	for _, s := range steps {
+		if s.Kind == model.StepLLM && s.Name == "decide" {
+			decide = s
+		}
+	}
+	if decide == nil {
+		t.Fatal("缺 decide 步")
+	}
+	headS, _ := decide.Input["prompt_head"].(string)
+	tailS, _ := decide.Input["prompt_tail"].(string)
+	if !strings.Contains(headS, "检查发布要点") {
+		t.Fatalf("prompt_head 应含任务段: %q", headS)
+	}
+	if !strings.Contains(tailS, "参考资料（知识库检索）") {
+		t.Fatalf("prompt_tail 应含注入段: %q", tailS)
+	}
+}
+
+// tailRunes：rune 安全尾部截取（短文原样/长文截尾）。
+func TestTailRunes(t *testing.T) {
+	if tailRunes("abc", 5) != "abc" {
+		t.Fatal("短文应原样")
+	}
+	if got := tailRunes("发布检查灰度", 2); got != "灰度" {
+		t.Fatalf("长文应截尾: %q", got)
+	}
+}
