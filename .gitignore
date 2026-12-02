@@ -1,6 +1,6 @@
-# Go
+# Go（编译产物——/ 前缀只匹配仓库根，避免误伤 cmd/fleetd/ 源码目录）
 agentfleet
-fleetd
+/fleetd
 *.test
 *.out
 
