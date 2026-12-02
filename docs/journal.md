@@ -859,3 +859,9 @@
 - .github/workflows/ci.yml：push/PR 自动校验——go job（gofmt→vet→test -race，go-version-file 读 go.mod，concurrency 防重复跑）+ web job（npm ci→build→vitest，node 22+lockfile 缓存）；与 scripts/ci.sh 语义一致（手动同款）。
 - embedded-postgres 真机冒烟在 ubuntu runner 直接可用（启动失败自动 skip 不假绿——既有 skip 机制正好兜底 CI 环境）。
 - 首跑抓 6 文件 gofmt 残留（近期切片改动未格式化）——gofmt -w 修复；本地 ci.sh 四段全绿。
+
+## 2026-12-03 维护切片：契约漂移收口 + CI 首跑抓 .gitignore 潜伏大雷（夜间优化 2/N）
+
+- api-contract.md 补登漂移：K 系列七端点（含分段/检索语义/builtin:kb_search/kb_ids 注入预算）/ 记忆五端点（approve/expire 生命周期）/ tasks 创建 body 补 kb_ids+skill_ids / 页面映射补 /knowledge。
+- **CI 首跑抓潜伏大雷：cmd/fleetd/ 从未入库**——.gitignore 裸名 `fleetd`（无斜杠）匹配任意层级，把同名源码目录整个忽略；开源数周任何人 clone 都编译不出二进制（本地文件在、测试全绿完全掩蔽）。修复=`/fleetd` 仅匹配根产物 + 补录 cmd/（f298fdb）→ CI 全绿（1m44s）。
+- **教训（面试硬货）：裸名 ignore 是 gitignore 最常见误伤模式；「本地全绿」≠「仓库健康」——clone 视角验证只有 CI 能做，CI 门禁第一天就回本。**
