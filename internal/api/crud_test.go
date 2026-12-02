@@ -125,3 +125,36 @@ func TestWorkspaceCRUD(t *testing.T) {
 }
 
 func itoaInt64(n int64) string { return strconv.FormatInt(n, 10) }
+
+// K2：automation 创建带 kb_ids → 校验/回读（缺失 KB 400）。
+func TestAutomationKBValidation(t *testing.T) {
+	st := store.NewMemStore()
+	s := &Server{Store: st, Hub: scheduler.NewHub(st), StartedAt: time.Now()}
+	ctx := context.Background()
+	aid, _ := st.CreateAgent(ctx, &model.Agent{Name: "akb", Model: "mock", Runner: "mock", Enabled: true})
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "手册"})
+
+	body := `{"name":"r","agent_id":` + itoaInt64(aid) + `,"cron_expr":"* * * * *","title":"t","kb_ids":[99999]}`
+	req := httptest.NewRequest("POST", "/api/v1/automations", strings.NewReader(body))
+	w := httptest.NewRecorder()
+	s.createAutomation(w, req)
+	if w.Code != 400 {
+		t.Fatalf("缺失 KB 应 400: %d", w.Code)
+	}
+
+	body2 := `{"name":"r2","agent_id":` + itoaInt64(aid) + `,"cron_expr":"* * * * *","title":"t","kb_ids":[` + itoaInt64(kid) + `]}`
+	req2 := httptest.NewRequest("POST", "/api/v1/automations", strings.NewReader(body2))
+	w2 := httptest.NewRecorder()
+	s.createAutomation(w2, req2)
+	if w2.Code != 201 {
+		t.Fatalf("存在 KB 应 201: %d %s", w2.Code, w2.Body.String())
+	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(w2.Body.Bytes(), &created)
+	got, _ := st.GetAutomation(ctx, created.ID)
+	if len(got.KBIDs) != 1 || got.KBIDs[0] != kid {
+		t.Fatalf("automation kb_ids 未持久化: %v", got.KBIDs)
+	}
+}

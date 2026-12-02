@@ -879,3 +879,9 @@
 ## 2026-12-03 维护切片：Knowledge 页前端测试（夜间优化 5/N）
 
 - 3 组：库行条渲染（库名/文档数/描述）/ 选中展开文档区（分段数列表聚合口径+加文档表单出现）/ 检索试测命中（Enter 触发→doc 名/seq/计分/内容）。web 测试 9→12。
+
+## 2026-12-03 维护切片：Automation 绑 kb_ids（夜间优化 6/N——K 系列打磨收口）
+
+- automations.kb_ids additive 列 + AutomationPatch 双实现 + createAutomation 存在性校验（缺失 KB 400 同 taskIn）+ runAutomations 建任务透传 KBIDs——定时规则自动建的任务照常检索注入。
+- 测试：API 校验/回读 1 组 + scheduler 透传 1 组；10 包 -race 全绿。
+- K 系列打磨全部收口：详情页元数据（48040ed）/decide 观测锚点（fa7aacd）/Knowledge 测试（fb254fb）/Automation 绑定（本条）。

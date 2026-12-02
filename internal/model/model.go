@@ -227,6 +227,7 @@ type Automation struct {
 	Title     string     `json:"title"`
 	Prompt    string     `json:"prompt"`
 	Priority  int        `json:"priority"`
+	KBIDs     []int64    `json:"kb_ids,omitempty"` // 绑定知识库（K2：定时建任务检索注入）
 	Enabled   bool       `json:"enabled"`
 	LastRun   *time.Time `json:"last_run"`
 	NextRun   *time.Time `json:"next_run"`

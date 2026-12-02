@@ -65,7 +65,7 @@ func (s *Scheduler) runAutomations(ctx context.Context) {
 			continue
 		}
 		// 创建任务（agent 必须存在；禁用 agent 的自动化跳过本轮但推进调度）
-		task := &model.Task{Title: a.Title, Prompt: a.Prompt, AgentID: a.AgentID, Priority: a.Priority}
+		task := &model.Task{Title: a.Title, Prompt: a.Prompt, AgentID: a.AgentID, Priority: a.Priority, KBIDs: a.KBIDs}
 		if _, err := s.store.CreateTask(ctx, task); err != nil {
 			log.Printf("[automations] %q 建任务失败: %v", a.Name, err)
 			continue

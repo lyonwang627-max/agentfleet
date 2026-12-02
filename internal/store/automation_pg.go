@@ -14,22 +14,25 @@ import (
 
 func (p *PostgresStore) CreateAutomation(ctx context.Context, a *model.Automation) (int64, error) {
 	err := p.pool.QueryRow(ctx,
-		`INSERT INTO automations(agent_id, name, cron_expr, title, prompt, priority, enabled, next_run)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, created_at`,
-		a.AgentID, a.Name, a.CronExpr, a.Title, a.Prompt, a.Priority, a.Enabled, a.NextRun,
+		`INSERT INTO automations(agent_id, name, cron_expr, title, prompt, priority, kb_ids, enabled, next_run)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, created_at`,
+		a.AgentID, a.Name, a.CronExpr, a.Title, a.Prompt, a.Priority, jsonb(a.KBIDs), a.Enabled, a.NextRun,
 	).Scan(&a.ID, &a.CreatedAt)
 	return a.ID, err
 }
 
 const automationCols = `a.id, a.agent_id, COALESCE(ag.name,''), a.name, a.cron_expr, a.title, a.prompt,
-	a.priority, a.enabled, a.last_run, a.next_run, a.created_at`
+	a.priority, COALESCE(a.kb_ids,'[]'::jsonb), a.enabled, a.last_run, a.next_run, a.created_at`
 
 func scanAutomation(row pgx.Row) (*model.Automation, error) {
 	a := &model.Automation{}
+	var kbs []byte
 	if err := row.Scan(&a.ID, &a.AgentID, &a.AgentName, &a.Name, &a.CronExpr, &a.Title, &a.Prompt,
-		&a.Priority, &a.Enabled, &a.LastRun, &a.NextRun, &a.CreatedAt); err != nil {
+		&a.Priority, &kbs, &a.Enabled, &a.LastRun, &a.NextRun, &a.CreatedAt); err != nil {
 		return nil, err
 	}
+	a.KBIDs = []int64{}
+	unjsonb(kbs, &a.KBIDs)
 	return a, nil
 }
 
@@ -87,6 +90,9 @@ func (p *PostgresStore) UpdateAutomation(ctx context.Context, id int64, patch Au
 	}
 	if patch.Priority != nil {
 		add("priority", *patch.Priority)
+	}
+	if patch.KBIDs != nil {
+		add("kb_ids", jsonb(*patch.KBIDs))
 	}
 	if patch.Enabled != nil {
 		add("enabled", *patch.Enabled)

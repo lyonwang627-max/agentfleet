@@ -214,5 +214,6 @@ type AutomationPatch struct {
 	Title    *string
 	Prompt   *string
 	Priority *int
+	KBIDs    *[]int64
 	Enabled  *bool
 }

@@ -89,3 +89,26 @@ func TestSweepDependentsCascade(t *testing.T) {
 }
 
 func statusPtr2(s model.TaskStatus) *model.TaskStatus { return &s }
+
+// K2：定时规则绑定的 kb_ids 透传到自动建的任务（execute 检索注入依据）。
+func TestRunAutomationsCarriesKBIDs(t *testing.T) {
+	st := store.NewMemStore()
+	s := New(st, NewHub(st))
+	ctx := context.Background()
+	aid := mustAgent(t, st, "kb-cron", "mock")
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "巡检手册"})
+
+	next := time.Now().Add(-time.Minute)
+	_, err := st.CreateAutomation(ctx, &model.Automation{
+		AgentID: aid, Name: "带库规则", CronExpr: "* * * * *",
+		Title: "自动巡检", Prompt: "巡检。", Priority: 5, KBIDs: []int64{kid}, Enabled: true, NextRun: &next})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.runAutomations(ctx)
+
+	tasks, _, _ := st.ListTasks(ctx, nil, aid, 1, 50)
+	if len(tasks) != 1 || len(tasks[0].KBIDs) != 1 || tasks[0].KBIDs[0] != kid {
+		t.Fatalf("自动化任务未携带 kb_ids: %+v", tasks)
+	}
+}

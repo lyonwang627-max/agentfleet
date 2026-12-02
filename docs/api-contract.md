@@ -167,6 +167,7 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 - `GET /api/v1/kb/search?q=&kb_id=&top=3` → `{items:[{id,doc_id,kb_id,seq,content,doc_name,score}],total}`（kb_id=0 跨库；关键词命中计分，中文 2-gram 切词）
 - builtin 工具 `builtin:kb_search` 已入统一工具池（I8）——agent 可主动检索
 - tasks additive 字段：`kb_ids`（创建 body 与回读）——绑定后 execute 按标题+prompt 检索注入「参考资料（知识库检索）」段（每库 top4、总预算 8 条/3000 字符；KB 已删 fail-open 跳过）；缺失 KB 创建即 400
+- automations additive 字段：`kb_ids`（创建/PATCH 与回读）——定时触发建任务时透传，任务照常检索注入；缺失 KB 创建即 400
 
 ### 长期记忆（ADR-0003 M1/M2）——跨会话陈述性事实（写入不静默、注入确定性两条铁律）
 

@@ -71,6 +71,9 @@ func (m *MemStore) UpdateAutomation(_ context.Context, id int64, p AutomationPat
 	if p.Priority != nil {
 		a.Priority = *p.Priority
 	}
+	if p.KBIDs != nil {
+		a.KBIDs = *p.KBIDs
+	}
 	if p.Enabled != nil {
 		a.Enabled = *p.Enabled
 	}

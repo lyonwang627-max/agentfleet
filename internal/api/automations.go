@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -16,12 +17,13 @@ import (
 // 创建/修改时服务端校验 cron 并计算 NextRun——客户端不传调度状态。
 
 type automationIn struct {
-	AgentID  int64  `json:"agent_id"`
-	Name     string `json:"name"`
-	CronExpr string `json:"cron_expr"`
-	Title    string `json:"title"`
-	Prompt   string `json:"prompt"`
-	Priority int    `json:"priority"`
+	AgentID  int64   `json:"agent_id"`
+	Name     string  `json:"name"`
+	CronExpr string  `json:"cron_expr"`
+	Title    string  `json:"title"`
+	Prompt   string  `json:"prompt"`
+	Priority int     `json:"priority"`
+	KBIDs    []int64 `json:"kb_ids"` // 绑定知识库（定时建任务检索注入）
 }
 
 func (s *Server) createAutomation(w http.ResponseWriter, r *http.Request) {
@@ -43,8 +45,17 @@ func (s *Server) createAutomation(w http.ResponseWriter, r *http.Request) {
 		in.Priority = 5
 	}
 	next := expr.Next(time.Now())
+	// K2：绑定 KB 存在性校验（同 taskIn——缺失 KB 检索静默落空，创建即拒）
+	if len(in.KBIDs) > 0 {
+		for _, kid := range in.KBIDs {
+			if _, err := s.Store.GetKB(r.Context(), kid); err != nil {
+				writeErr(w, http.StatusBadRequest, fmt.Errorf("知识库 %d 不存在", kid))
+				return
+			}
+		}
+	}
 	a := &model.Automation{AgentID: in.AgentID, Name: in.Name, CronExpr: in.CronExpr,
-		Title: in.Title, Prompt: in.Prompt, Priority: in.Priority, Enabled: true, NextRun: &next}
+		Title: in.Title, Prompt: in.Prompt, Priority: in.Priority, KBIDs: in.KBIDs, Enabled: true, NextRun: &next}
 	id, err := s.Store.CreateAutomation(r.Context(), a)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
