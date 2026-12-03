@@ -40,9 +40,9 @@ type Store interface {
 	// runs & steps
 	CreateRun(ctx context.Context, r *model.Run) (int64, error)
 	UpdateRun(ctx context.Context, r *model.Run) error
-	SetRunSession(ctx context.Context, runID int64, sessionID string) error // I34：CC 会话 ID 落库（续跑依据）
-	SetRunCitations(ctx context.Context, runID int64, citations []model.Citation) error    // A：知识引用溯源落库
-	CreateWebhook(ctx context.Context, w *model.Webhook) (int64, error)     // I7：出站订阅 CRUD
+	SetRunSession(ctx context.Context, runID int64, sessionID string) error             // I34：CC 会话 ID 落库（续跑依据）
+	SetRunCitations(ctx context.Context, runID int64, citations []model.Citation) error // A：知识引用溯源落库
+	CreateWebhook(ctx context.Context, w *model.Webhook) (int64, error)                 // I7：出站订阅 CRUD
 	ListWebhooks(ctx context.Context) ([]model.Webhook, error)
 	DeleteWebhook(ctx context.Context, id int64) error
 	CreateMemory(ctx context.Context, mem *model.Memory) (int64, error)   // ADR-0003：agent 长期记忆

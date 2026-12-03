@@ -22,12 +22,12 @@ type RetrievalResult struct {
 
 // RetrievalReport 汇总：recall@1（首名命中率）/ recall@top（topK 命中率）/ 平均名次。
 type RetrievalReport struct {
-	Top        int               `json:"top"`
-	Total      int               `json:"total"`
-	RecallAt1  float64           `json:"recall_at_1"`
-	RecallAtTop float64          `json:"recall_at_top"`
-	AvgRank    float64           `json:"avg_rank"` // 命中样本的平均名次（未命中不计入；无命中=0）
-	Results    []RetrievalResult `json:"results"`
+	Top         int               `json:"top"`
+	Total       int               `json:"total"`
+	RecallAt1   float64           `json:"recall_at_1"`
+	RecallAtTop float64           `json:"recall_at_top"`
+	AvgRank     float64           `json:"avg_rank"` // 命中样本的平均名次（未命中不计入；无命中=0）
+	Results     []RetrievalResult `json:"results"`
 }
 
 // ScoreRetrievalCase 单条评分纯函数：期望文档在 hits 中的名次（0=未命中）。

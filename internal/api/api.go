@@ -158,7 +158,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/kb/{id}/docs/{docId}", s.deleteKBDoc)
 	mux.HandleFunc("GET /api/v1/kb/search", s.searchKB)
 	mux.HandleFunc("POST /api/v1/kb/{id}/retrieval-eval", s.retrievalEval) // C：检索质量评测 Recall@K
-	mux.HandleFunc("GET /api/v1/agents/{id}/memories", s.listMemories) // ADR-0003 长期记忆
+	mux.HandleFunc("GET /api/v1/agents/{id}/memories", s.listMemories)     // ADR-0003 长期记忆
 	mux.HandleFunc("POST /api/v1/agents/{id}/memories", s.createMemory)
 	mux.HandleFunc("POST /api/v1/memories/{id}/approve", s.approveMemory)
 	mux.HandleFunc("POST /api/v1/memories/{id}/expire", s.expireMemory)

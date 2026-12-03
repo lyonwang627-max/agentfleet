@@ -202,7 +202,7 @@ func TestChatInjectsConvVars(t *testing.T) {
 	convID, _ := st.CreateConversation(ctx, &model.Conversation{AgentID: 1, Title: "t"})
 	_ = st.SetConversationVar(ctx, convID, "staging库", "只读副本")
 
-	r := httptest.NewRequest("POST", "/api/v1/chat", strings.NewReader(`{"agent_id":1,"conversation_id":` + itoaInt64(convID) + `,"message":"staging 库什么状态"}`))
+	r := httptest.NewRequest("POST", "/api/v1/chat", strings.NewReader(`{"agent_id":1,"conversation_id":`+itoaInt64(convID)+`,"message":"staging 库什么状态"}`))
 	w := httptest.NewRecorder()
 	s.chat(w, r)
 	if w.Code != 200 {
