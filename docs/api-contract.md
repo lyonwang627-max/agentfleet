@@ -165,6 +165,7 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 - `POST /api/v1/kb/{id}/docs` body `{"name","content"}` → `{"id","chunks"}`（**自动分段**：≤500 字/段，段落边界优先；响应回填分段数）
 - `GET /api/v1/kb/{id}/docs` → `{items:[{id,name,chunks,created_at}],total}`（不带全文）；`GET /api/v1/kb/{id}/docs/{docId}`（含全文）；`DELETE /api/v1/kb/{id}/docs/{docId}`
 - `GET /api/v1/kb/search?q=&kb_id=&top=3` → `{items:[{id,doc_id,kb_id,seq,content,doc_name,score}],total}`（kb_id=0 跨库；关键词命中计分，中文 2-gram 切词）
+- `POST /api/v1/kb/{id}/retrieval-eval` body `{"cases":[{query,expected_doc}],"top":5}` → `{recall_at_1,recall_at_top,avg_rank,results:[{query,expected_doc,rank,hit}]}`——检索质量确定性评测（零 LLM），改检索器重跑即知退化
 - builtin 工具 `builtin:kb_search` 已入统一工具池（I8）——agent 可主动检索
 - tasks additive 字段：`kb_ids`（创建 body 与回读）——绑定后 execute 按标题+prompt 检索注入「参考资料（知识库检索）」段（每库 top4、总预算 8 条/3000 字符；KB 已删 fail-open 跳过）；缺失 KB 创建即 400
 - automations additive 字段：`kb_ids`（创建/PATCH 与回读）——定时触发建任务时透传，任务照常检索注入；缺失 KB 创建即 400

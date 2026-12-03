@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/lyonwang/agentfleet/internal/eval"
 	"github.com/lyonwang/agentfleet/internal/model"
 )
 
@@ -111,4 +112,30 @@ func (s *Server) searchKB(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": hits, "total": len(hits)})
+}
+
+// retrievalEval 检索质量评测（C）：POST /kb/{id}/retrieval-eval
+// body {"cases":[{"query","expected_doc"}],"top":5} → recall@1/@top/平均名次/逐条名次。
+// 确定性评分零 LLM——改检索器后重跑即知退化（与评测中心「可评测」哲学同源）。
+func (s *Server) retrievalEval(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Cases []eval.RetrievalCase `json:"cases"`
+		Top   int                  `json:"top"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.Cases) == 0 {
+		writeErr(w, http.StatusBadRequest, errors.New("cases 必填（[{query, expected_doc}]）"))
+		return
+	}
+	if in.Top <= 0 || in.Top > 20 {
+		in.Top = 5
+	}
+	kbID := pathID(r)
+	if _, err := s.Store.GetKB(r.Context(), kbID); err != nil {
+		writeErr(w, http.StatusNotFound, err)
+		return
+	}
+	rep := eval.EvaluateRetrieval(in.Top, in.Cases, func(query string, topK int) ([]model.KBChunk, error) {
+		return s.Store.SearchKB(r.Context(), kbID, query, topK)
+	})
+	writeJSON(w, http.StatusOK, rep)
 }

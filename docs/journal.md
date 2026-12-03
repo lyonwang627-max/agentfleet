@@ -912,3 +912,10 @@
 - 调度器接线：KB 注入循环与「参考资料」段同源收集 citations（kb 名/doc 名/seq/计分）→ CreateRun 后落 run——**「回答用了哪段知识」可审计**，可审计 RAG 是管控面差异化叙事。
 - 前端 TraceView run 头部引用徽章（kb·doc #seq，hover 全称+计分）；契约补登。
 - 测试：调度器级 citations 断言（与注入同源）+ pg 冒烟写读/ListRuns 回读；构建零报错。
+
+## 2026-12-04 深夜切片：C——KB 检索质量评测 Recall@K（今晚四连 4/4）
+
+- eval 包 kb_retrieval.go：ScoreRetrievalCase/EvaluateRetrieval 纯函数（search 回调注入——eval 不依赖 store）；recall@1（首名命中）/recall@top/平均名次/逐条 rank。
+- POST /kb/{id}/retrieval-eval（确定性零 LLM）+ Knowledge 页「检索评测」面板（每行「查询词 => 期望文档名」，recall 数字 <80% 琥珀告警）。
+- 语义：改检索器（切词/计分）后重跑评测即知退化——「检索好不好」从感觉变成数字，自进化闭环补上检索这一环。
+- 测试：纯函数 2 组（名次/未命中/recall 数学）+ HTTP 端到端（200 数字/404）；web 12/12；四包 -race 全绿。

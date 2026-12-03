@@ -384,6 +384,18 @@ export interface KBDoc {
   created_at: string;
 }
 
+export interface RetrievalCase {
+  query: string;
+  expected_doc: string;
+}
+export interface RetrievalReport {
+  top: number;
+  total: number;
+  recall_at_1: number;
+  recall_at_top: number;
+  avg_rank: number;
+  results: Array<{ query: string; expected_doc: string; rank: number; hit: boolean }>;
+}
 export interface KBChunk {
   id: number;
   doc_id: number;

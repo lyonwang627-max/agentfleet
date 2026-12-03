@@ -158,3 +158,38 @@ func TestAutomationKBValidation(t *testing.T) {
 		t.Fatalf("automation kb_ids 未持久化: %v", got.KBIDs)
 	}
 }
+
+// C：检索评测端点——建库传文档后跑评测，recall 数字确定性。
+func TestKBRetrievalEvalHTTP(t *testing.T) {
+	st := store.NewMemStore()
+	s := &Server{Store: st, Hub: scheduler.NewHub(st), StartedAt: time.Now()}
+	ctx := context.Background()
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "手册"})
+	st.SaveKBDoc(ctx, &model.KBDoc{KBID: kid, Name: "发布流程", Content: "发布前检查 staging 数据库状态，灰度放量观察 P99。"})
+
+	body := `{"top":3,"cases":[{"query":"发布检查","expected_doc":"发布流程"},{"query":"无关词xyzq","expected_doc":"发布流程"}]}`
+	req := httptest.NewRequest("POST", "/api/v1/kb/"+itoaInt64(kid)+"/retrieval-eval", strings.NewReader(body))
+	req.SetPathValue("id", itoaInt64(kid))
+	w := httptest.NewRecorder()
+	s.retrievalEval(w, req)
+	if w.Code != 200 {
+		t.Fatalf("评测应 200: %d %s", w.Code, w.Body.String())
+	}
+	var rep struct {
+		RecallAt1   float64 `json:"recall_at_1"`
+		RecallAtTop float64 `json:"recall_at_top"`
+		Total       int     `json:"total"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &rep)
+	if rep.Total != 2 || rep.RecallAt1 != 0.5 || rep.RecallAtTop != 0.5 {
+		t.Fatalf("recall 不符: %+v", rep)
+	}
+	// 不存在库 → 404
+	req2 := httptest.NewRequest("POST", "/api/v1/kb/99999/retrieval-eval", strings.NewReader(body))
+	req2.SetPathValue("id", "99999")
+	w2 := httptest.NewRecorder()
+	s.retrievalEval(w2, req2)
+	if w2.Code != 404 {
+		t.Fatalf("不存在库应 404: %d", w2.Code)
+	}
+}

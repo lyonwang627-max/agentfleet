@@ -1,4 +1,4 @@
-import type { KBChunk, KBDoc, KnowledgeBase, Project, TaskComment,
+import type { KBChunk, KBDoc, KnowledgeBase, Project, RetrievalCase, RetrievalReport, TaskComment,
   AgentDetail,
   TaskDag,
   AgentPatch,
@@ -150,6 +150,8 @@ export const api = {
     post<{ id: number; chunks: number }>(`/kb/${kbId}/docs`, body),
   deleteKBDoc: (kbId: number, docId: number) =>
     request<{ id: number }>(`/kb/${kbId}/docs/${docId}`, { method: 'DELETE' }),
+  retrievalEval: (kbId: number, cases: RetrievalCase[], top = 5) =>
+    post<RetrievalReport>(`/kb/${kbId}/retrieval-eval`, { cases, top }),
   searchKB: (query: string, kbId = 0, top = 5) =>
     request<{ items: KBChunk[]; total: number }>(
       `/kb/search?q=${encodeURIComponent(query)}&kb_id=${kbId}&top=${top}`,

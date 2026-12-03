@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BookOpen, Database, FileText, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../hooks';
-import type { KBDoc, KBChunk, KnowledgeBase } from '../types';
+import type { KBDoc, KBChunk, KnowledgeBase, RetrievalReport } from '../types';
 import { Btn, ErrorText, Panel, SkeletonBlock, fmtTime } from '../ui';
 
 // 知识库管理（K 系列）：建库/传文档/分段可见/检索试测——agent 记忆的陈述性知识底座。
@@ -28,6 +28,12 @@ export default function Knowledge() {
   const [hits, setHits] = useState<KBChunk[] | null>(null);
   const [qBusy, setQBusy] = useState(false);
   const [qErr, setQErr] = useState<string | null>(null);
+
+  // 检索评测（C）：每行一条「查询词 => 期望文档名」
+  const [evalCases, setEvalCases] = useState('');
+  const [evalRep, setEvalRep] = useState<RetrievalReport | null>(null);
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [evalErr, setEvalErr] = useState<string | null>(null);
 
   const createKB = async () => {
     if (!kbForm.name.trim()) {
@@ -81,6 +87,32 @@ export default function Knowledge() {
       setQErr(e instanceof Error ? e.message : String(e));
     } finally {
       setQBusy(false);
+    }
+  };
+
+  const runRetrievalEval = async () => {
+    if (!sel) return;
+    const cases = evalCases
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => {
+        const [query, doc] = l.split('=>').map((x) => x.trim());
+        return { query: query ?? '', expected_doc: doc ?? '' };
+      })
+      .filter((c) => c.query && c.expected_doc);
+    if (cases.length === 0) {
+      setEvalErr('至少一条「查询词 => 期望文档名」');
+      return;
+    }
+    setEvalBusy(true);
+    setEvalErr(null);
+    try {
+      setEvalRep(await api.retrievalEval(sel, cases, 5));
+    } catch (e) {
+      setEvalErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setEvalBusy(false);
     }
   };
 
@@ -140,6 +172,46 @@ export default function Knowledge() {
             ))}
           </div>
         </Panel>
+
+        {sel > 0 && (
+          <Panel title="检索评测（Recall@K）">
+            <div className="space-y-2.5">
+              <textarea
+                value={evalCases}
+                onChange={(e) => setEvalCases(e.target.value)}
+                rows={4}
+                placeholder={'每行一条：查询词 => 期望文档名\n如：发布检查 => 发布流程'}
+                className={inputCls}
+              />
+              {evalErr && <ErrorText>{evalErr}</ErrorText>}
+              <Btn variant="primary" disabled={evalBusy} onClick={() => void runRetrievalEval()}>
+                跑评测
+              </Btn>
+              {evalRep && (
+                <div className="space-y-1.5">
+                  <div className="flex gap-3 font-mono text-[11px]">
+                    <span className="text-muted">
+                      recall@1 <span className={evalRep.recall_at_1 >= 0.8 ? 'text-accent' : 'text-warn'}>{(evalRep.recall_at_1 * 100).toFixed(0)}%</span>
+                    </span>
+                    <span className="text-muted">
+                      recall@{evalRep.top} <span className={evalRep.recall_at_top >= 0.8 ? 'text-accent' : 'text-warn'}>{(evalRep.recall_at_top * 100).toFixed(0)}%</span>
+                    </span>
+                    <span className="text-muted">
+                      平均名次 <span className="text-fg">{evalRep.avg_rank > 0 ? evalRep.avg_rank.toFixed(1) : '—'}</span>
+                    </span>
+                  </div>
+                  {evalRep.results.map((r, i) => (
+                    <div key={i} className="flex items-center gap-2 font-mono text-[11px]">
+                      <span className={r.hit ? 'text-accent' : 'text-bad'}>{r.hit ? `#${r.rank}` : 'miss'}</span>
+                      <span className="truncate text-muted">{r.query}</span>
+                      <span className="ml-auto text-muted">→ {r.expected_doc}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Panel>
+        )}
       </div>
 
       <div className="self-start space-y-3">
