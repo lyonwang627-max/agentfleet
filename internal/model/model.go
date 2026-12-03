@@ -112,6 +112,17 @@ type Run struct {
 	StartedAt    time.Time  `json:"started_at"`
 	FinishedAt   *time.Time `json:"finished_at"`
 	Steps        []RunStep  `json:"steps,omitempty"`
+	Citations    []Citation `json:"citations,omitempty"` // A：知识引用溯源（本次 run 给模型看了哪些 KB 分段）
+}
+
+// Citation 知识引用溯源（A）：本次 run 检索注入给模型看的 KB 分段——「回答用了哪段知识」可审计。
+type Citation struct {
+	KBID    int64  `json:"kb_id"`
+	KBName  string `json:"kb_name"`
+	DocID   int64  `json:"doc_id"`
+	DocName string `json:"doc_name"`
+	Seq     int    `json:"seq"`
+	Score   int    `json:"score,omitempty"`
 }
 
 type Conversation struct {

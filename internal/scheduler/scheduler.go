@@ -330,6 +330,7 @@ func (s *Scheduler) execute(ctx context.Context, task model.Task) {
 	if len(kbSource) == 0 && len(agent.KBIDs) > 0 {
 		kbSource = agent.KBIDs
 	}
+	var kbCitations []model.Citation // A：知识引用溯源（与注入段同源，CreateRun 后落 run）
 	if len(kbSource) > 0 {
 		const kbMaxChunks, kbMaxChars = 8, 3000
 		query := task.Title + "\n" + task.Prompt
@@ -356,6 +357,9 @@ func (s *Scheduler) execute(ctx context.Context, task model.Task) {
 				}
 				kbLines = append(kbLines, line)
 				charBudget -= len([]rune(line))
+				kbCitations = append(kbCitations, model.Citation{
+					KBID: kb.ID, KBName: kb.Name, DocID: hit.DocID, DocName: doc,
+					Seq: hit.Seq, Score: hit.Score})
 			}
 		}
 		if len(kbLines) > 0 {
@@ -443,6 +447,12 @@ func (s *Scheduler) execute(ctx context.Context, task model.Task) {
 	if err != nil {
 		s.failTask(ctx, &task, "创建 run 失败: "+err.Error())
 		return
+	}
+	// A：知识引用溯源——本次 run 给模型看了哪些 KB 分段（「回答用了哪段知识」可审计）
+	if len(kbCitations) > 0 {
+		if err := s.store.SetRunCitations(ctx, runID, kbCitations); err != nil {
+			slog.Warn("citations 落库失败（不影响执行）", "run_id", runID, "err", err.Error())
+		}
 	}
 	s.emit(ctx, "task.update", map[string]any{"task_id": task.ID, "status": string(model.TaskRunning), "run_id": runID, "agent": agent.Name})
 	slog.Info("task dispatched", "task_id", task.ID, "title", task.Title,

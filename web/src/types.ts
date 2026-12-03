@@ -110,6 +110,14 @@ export interface TaskCreated {
 }
 
 // ---------- Runs ----------
+export interface Citation {
+  kb_id: number;
+  kb_name: string;
+  doc_id: number;
+  doc_name: string;
+  seq: number;
+  score?: number;
+}
 export interface RunSummary {
   id: number;
   parent_run_id?: number; // I17：handoff 链父 run（0/缺省=链头）
@@ -118,6 +126,7 @@ export interface RunSummary {
   finished_at: string | null;
   total_tokens: number;
   cost_usd: number;
+  citations?: Citation[]; // A：知识引用溯源
 }
 export type StepKind = 'llm' | 'tool' | 'handoff' | 'gate';
 export interface RunStep {
@@ -139,6 +148,7 @@ export interface RunTrace {
   total_tokens: number;
   cost_usd: number;
   steps: RunStep[];
+  citations?: Citation[]; // A：知识引用溯源
 }
 
 // ---------- Chat ----------

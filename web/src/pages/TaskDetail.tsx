@@ -354,6 +354,21 @@ export function TraceView({ trace }: { trace: RunTrace }) {
         <span className="ml-auto text-[11px]">点击步骤行展开 input / output；缩进行为子步骤</span>
       </div>
 
+      {(trace.citations?.length ?? 0) > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded border border-[var(--hairline)] px-3 py-2">
+          <span className="text-[11px] text-muted">知识引用（本次注入模型的知识来源）</span>
+          {trace.citations?.map((c, i) => (
+            <span
+              key={`${c.doc_id}-${c.seq}-${i}`}
+              className="rounded-md border border-border px-2 py-0.5 font-mono text-[11px] text-accent"
+              title={`${c.kb_name} · ${c.doc_name} 第 ${c.seq} 段${c.score ? `（${c.score} 分）` : ''}`}
+            >
+              {c.kb_name} · {c.doc_name} #{c.seq}
+            </span>
+          ))}
+        </div>
+      )}
+
       {steps.length === 0 && <div className="py-4 text-center text-xs text-muted">无步骤数据</div>}
 
       <div className="space-y-1">

@@ -154,7 +154,7 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 - `POST/GET/DELETE /api/v1/webhooks` — I7 出站订阅 CRUD；创建响应一次性返回 `secret`（HMAC-SHA256）
 - 投递头：`X-Fleet-Signature`（hex(hmac(secret, body))）/ `X-Fleet-Event` / `X-Fleet-Timestamp`
 - `GET /api/v1/tasks/{id}/dag` — I20 依赖子图 `{nodes, edges, cycle}`
-- runs/steps additive 字段：`parent_run_id`/`agent_version`/`session_id`（runs）、`parent_seq`/`deterministic`/`replay`（steps）
+- runs/steps additive 字段：`parent_run_id`/`agent_version`/`session_id`/`citations`（runs——知识引用溯源 [{kb_id,kb_name,doc_id,doc_name,seq,score}]，检索注入时与「参考资料」段同源落库）、`parent_seq`/`deterministic`/`replay`（steps）
 - agents additive 字段：`draft_config`/`has_unpublished_changes`（I14）；publish 语义 = 草稿落线 + 版本快照
 
 ## 增量端点（2026-11-20/24 补登：知识库 K 系列 + 长期记忆 M1/M2）

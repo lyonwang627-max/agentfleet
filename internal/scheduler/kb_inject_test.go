@@ -125,3 +125,34 @@ func TestAgentDefaultKB(t *testing.T) {
 		t.Fatalf("任务显式绑定未覆盖 agent 默认: %q", prompt2)
 	}
 }
+
+// A：知识引用溯源——绑定 KB 的任务执行后 run.citations 与注入段同源可回读。
+func TestKBCitationsOnRun(t *testing.T) {
+	st := store.NewMemStore()
+	s := New(st, NewHub(st))
+	ctx := context.Background()
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "溯源手册"})
+	st.SaveKBDoc(ctx, &model.KBDoc{KBID: kid, Name: "发布流程", Content: "发布前检查 staging 只读副本与慢查询。"})
+	aid, _ := st.CreateAgent(ctx, &model.Agent{Name: "cit", Model: "mock", Runner: "mock", Enabled: true})
+
+	tid, _ := st.CreateTask(ctx, &model.Task{Title: "发布检查", Prompt: "检查 staging", AgentID: aid, KBIDs: []int64{kid}})
+	_ = st.UpdateTask(ctx, tid, store.TaskPatch{Status: ptrStatus(model.TaskRunning)})
+	task, _ := st.GetTask(ctx, tid)
+	capR := &captureRunner{}
+	runner.Register("mock", capR)
+	t.Cleanup(func() { runner.Register("mock", runner.NewMock()) })
+	s.execute(ctx, *task)
+
+	runs, _ := st.ListRuns(ctx, tid)
+	if len(runs) == 0 {
+		t.Fatal("无 run")
+	}
+	run, _ := st.GetRun(ctx, runs[0].ID)
+	if len(run.Citations) != 1 {
+		t.Fatalf("citations 应 1 条: %+v", run.Citations)
+	}
+	c := run.Citations[0]
+	if c.KBID != kid || c.KBName != "溯源手册" || c.DocName != "发布流程" || c.Seq != 1 || c.Score <= 0 {
+		t.Fatalf("citation 字段不符: %+v", c)
+	}
+}

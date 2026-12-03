@@ -365,3 +365,33 @@ func TestPostgresConversationVars(t *testing.T) {
 		t.Fatalf("upsert 往返不符: %+v err=%v", vars, err)
 	}
 }
+
+// A：runs.citations 真机往返（jsonb 写读 + ListRuns 回读）。
+func TestPostgresRunCitations(t *testing.T) {
+	p := newEmbeddedPG(t)
+	ctx := context.Background()
+	aid, err := p.CreateAgent(ctx, &model.Agent{Name: "pg-cit", Model: "mock", Runner: "mock", Enabled: true})
+	if err != nil {
+		t.Fatalf("CreateAgent: %v", err)
+	}
+	tid, err := p.CreateTask(ctx, &model.Task{Title: "t", Prompt: "p", AgentID: aid})
+	if err != nil {
+		t.Fatalf("CreateTask: %v", err)
+	}
+	runID, err := p.CreateRun(ctx, &model.Run{TaskID: tid, AgentID: aid, Status: model.RunRunning})
+	if err != nil {
+		t.Fatalf("CreateRun: %v", err)
+	}
+	cits := []model.Citation{{KBID: 5, KBName: "手册", DocID: 7, DocName: "发布流程", Seq: 1, Score: 30}}
+	if err := p.SetRunCitations(ctx, runID, cits); err != nil {
+		t.Fatalf("SetRunCitations: %v", err)
+	}
+	got, err := p.GetRun(ctx, runID)
+	if err != nil || len(got.Citations) != 1 || got.Citations[0].DocName != "发布流程" {
+		t.Fatalf("GetRun citations 往返不符: %+v err=%v", got.Citations, err)
+	}
+	runs, err := p.ListRuns(ctx, tid)
+	if err != nil || len(runs) != 1 || len(runs[0].Citations) != 1 {
+		t.Fatalf("ListRuns citations 回读不符: %+v err=%v", runs, err)
+	}
+}

@@ -898,3 +898,17 @@
 - API 两端点：POST /conversations/{id}/vars（upsert，缺会话 404/缺参 400）+ GET（key 升序）。
 - **I6 注入接线**：convVarsSection helper（≤600 rune 预算）——1:1 chat sync/stream 与群聊 buildRoomPrompt 三处时间线尾部追加「已知状态（会话变量）」段；折叠丢较早消息后跨轮关键状态确定性保留（三层记忆模型最后一块缺位补齐，Dify conversation.* 等价）。
 - 测试：API 生命周期（400/404/upsert 覆盖/key 升序）+ chat 注入（mock 回显含「已知状态」段与值）+ pg 冒烟 upsert 往返；契约补登。
+
+## 2026-12-04 深夜切片：D——会话持久变量 KV（ADR-0003 M3 收官，今晚四连 2/4）
+
+- conversation_vars 表（PK(conv_id,key) ON CONFLICT upsert + FK CASCADE）+ store 双实现（mem convVars map / pg ON CONFLICT DO UPDATE）。
+- API 两端点：POST /conversations/{id}/vars（upsert，缺会话 404/缺参 400）+ GET（key 升序）。
+- **I6 注入接线**：convVarsSection helper（≤600 rune 预算）——1:1 chat sync/stream 与群聊 buildRoomPrompt 三处时间线尾部追加「已知状态（会话变量）」段；折叠丢较早消息后跨轮关键状态确定性保留（三层记忆模型最后一块缺位补齐，Dify conversation.* 等价）。
+- 测试：API 生命周期（400/404/upsert 覆盖/key 升序）+ chat 注入（mock 回显含「已知状态」段与值）+ pg 冒烟 upsert 往返；契约补登。
+
+## 2026-12-04 深夜切片：A——知识引用溯源 Citation（今晚四连 3/4）
+
+- runs.citations JSONB additive + model.Citation + SetRunCitations 双实现 + GetRun/ListRuns 读回（'null' jsonb → nil slice）。
+- 调度器接线：KB 注入循环与「参考资料」段同源收集 citations（kb 名/doc 名/seq/计分）→ CreateRun 后落 run——**「回答用了哪段知识」可审计**，可审计 RAG 是管控面差异化叙事。
+- 前端 TraceView run 头部引用徽章（kb·doc #seq，hover 全称+计分）；契约补登。
+- 测试：调度器级 citations 断言（与注入同源）+ pg 冒烟写读/ListRuns 回读；构建零报错。

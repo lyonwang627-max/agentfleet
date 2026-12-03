@@ -425,10 +425,11 @@ func (p *PostgresStore) UpdateRun(ctx context.Context, r *model.Run) error {
 func (p *PostgresStore) GetRun(ctx context.Context, id int64) (*model.Run, error) {
 	r := &model.Run{}
 	var fin *time.Time
+	var cits []byte
 	err := p.pool.QueryRow(ctx,
-		`SELECT id, task_id, agent_id, COALESCE(conversation_id,0), status, total_tokens, cost_usd, error, started_at, finished_at, COALESCE(parent_run_id,0), COALESCE(agent_version,0), COALESCE(session_id,'')
+		`SELECT id, task_id, agent_id, COALESCE(conversation_id,0), status, total_tokens, cost_usd, error, started_at, finished_at, COALESCE(parent_run_id,0), COALESCE(agent_version,0), COALESCE(session_id,''), COALESCE(citations,'null'::jsonb)
 		 FROM runs WHERE id=$1`, id,
-	).Scan(&r.ID, &r.TaskID, &r.AgentID, &r.Conversation, &r.Status, &r.TotalTokens, &r.CostUSD, &r.Error, &r.StartedAt, &fin, &r.ParentRunID, &r.AgentVersion, &r.SessionID)
+	).Scan(&r.ID, &r.TaskID, &r.AgentID, &r.Conversation, &r.Status, &r.TotalTokens, &r.CostUSD, &r.Error, &r.StartedAt, &fin, &r.ParentRunID, &r.AgentVersion, &r.SessionID, &cits)
 	if err == pgx.ErrNoRows {
 		return nil, fmt.Errorf("run %d: %w", id, ErrNotFound)
 	}
@@ -436,13 +437,16 @@ func (p *PostgresStore) GetRun(ctx context.Context, id int64) (*model.Run, error
 		return nil, err
 	}
 	r.FinishedAt = fin
+	if cits != nil {
+		unjsonb(cits, &r.Citations) // 'null' jsonb → nil slice（无注入）
+	}
 	r.Steps, err = p.ListSteps(ctx, id)
 	return r, err
 }
 
 func (p *PostgresStore) ListRuns(ctx context.Context, taskID int64) ([]model.Run, error) {
 	rows, err := p.pool.Query(ctx,
-		`SELECT id, task_id, agent_id, COALESCE(conversation_id,0), status, total_tokens, cost_usd, error, started_at, finished_at, COALESCE(parent_run_id,0), COALESCE(agent_version,0), COALESCE(session_id,'')
+		`SELECT id, task_id, agent_id, COALESCE(conversation_id,0), status, total_tokens, cost_usd, error, started_at, finished_at, COALESCE(parent_run_id,0), COALESCE(agent_version,0), COALESCE(session_id,''), COALESCE(citations,'null'::jsonb)
 		 FROM runs WHERE task_id=$1 ORDER BY id DESC`, taskID)
 	if err != nil {
 		return nil, err
@@ -452,11 +456,15 @@ func (p *PostgresStore) ListRuns(ctx context.Context, taskID int64) ([]model.Run
 	for rows.Next() {
 		r := model.Run{}
 		var fin *time.Time
+		var cits []byte
 		if err := rows.Scan(&r.ID, &r.TaskID, &r.AgentID, &r.Conversation, &r.Status,
-			&r.TotalTokens, &r.CostUSD, &r.Error, &r.StartedAt, &fin, &r.ParentRunID, &r.AgentVersion, &r.SessionID); err != nil {
+			&r.TotalTokens, &r.CostUSD, &r.Error, &r.StartedAt, &fin, &r.ParentRunID, &r.AgentVersion, &r.SessionID, &cits); err != nil {
 			return nil, err
 		}
 		r.FinishedAt = fin
+		if cits != nil {
+			unjsonb(cits, &r.Citations)
+		}
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -790,6 +798,12 @@ func (p *PostgresStore) EventsSince(ctx context.Context, since int64, limit int)
 		out = append(out, e)
 	}
 	return out, rows.Err()
+}
+
+// SetRunCitations 知识引用溯源落库（A）。
+func (p *PostgresStore) SetRunCitations(ctx context.Context, runID int64, citations []model.Citation) error {
+	_, err := p.pool.Exec(ctx, `UPDATE runs SET citations=$1 WHERE id=$2`, jsonb(citations), runID)
+	return err
 }
 
 // SetRunSession 外部 agent 会话 ID 落库（I34：CC --resume 续跑依据）。
