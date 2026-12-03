@@ -26,6 +26,7 @@ export interface AgentSummary {
   running: number;
   queued: number;
   created_at: string;
+  kb_ids?: number[]; // agent 默认绑定知识库（任务未绑时兜底检索注入）
 }
 export interface AgentStats {
   total_runs: number;
@@ -50,6 +51,7 @@ export interface AgentPatch {
   system_prompt?: string;
   model?: string;
   tools?: string[];
+  kb_ids?: number[]; // 默认知识库（I14 草稿体系内，publish 落线）
   max_concurrency?: number;
 }
 

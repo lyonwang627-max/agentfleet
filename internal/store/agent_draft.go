@@ -17,7 +17,7 @@ import (
 func draftFromAgent(a *model.Agent) map[string]any {
 	return map[string]any{
 		"name": a.Name, "role": a.Role, "system_prompt": a.SystemPrompt, "model": a.Model,
-		"tools": a.Tools, "runner": a.Runner, "max_concurrency": a.MaxConcurrency,
+		"tools": a.Tools, "kb_ids": a.KBIDs, "runner": a.Runner, "max_concurrency": a.MaxConcurrency,
 		"token_budget_24h": a.TokenBudget24h,
 	}
 }
@@ -38,6 +38,9 @@ func applyPatchToDraft(d map[string]any, p AgentPatch) {
 	}
 	if p.Tools != nil {
 		d["tools"] = *p.Tools
+	}
+	if p.KBIDs != nil {
+		d["kb_ids"] = *p.KBIDs
 	}
 	if p.Runner != nil {
 		d["runner"] = *p.Runner
@@ -76,6 +79,9 @@ func patchFromDraft(d map[string]any) AgentPatch {
 		n := int(v)
 		p.TokenBudget24h = &n
 	}
+	// draft map 值有两种形态：JSON 反序列化（[]any）与 mem 内类型化直存（[]string/[]int64）——
+	// 真 bug 修复记录：applyPatchToDraft 存 []string 而 patchFromDraft 只读 []any，
+	// mem 链路 PATCH tools 后 publish 静默丢字段（pg 经 JSONB 序列化掩蔽）。
 	if raw, ok := d["tools"].([]any); ok {
 		tools := []string{}
 		for _, t := range raw {
@@ -84,6 +90,21 @@ func patchFromDraft(d map[string]any) AgentPatch {
 			}
 		}
 		p.Tools = &tools
+	} else if ts, ok := d["tools"].([]string); ok {
+		tools := ts
+		p.Tools = &tools
+	}
+	if raw, ok := d["kb_ids"].([]any); ok {
+		kbids := []int64{}
+		for _, v := range raw {
+			if f, ok := v.(float64); ok {
+				kbids = append(kbids, int64(f))
+			}
+		}
+		p.KBIDs = &kbids
+	} else if ids, ok := d["kb_ids"].([]int64); ok {
+		kbids := ids
+		p.KBIDs = &kbids
 	}
 	return p
 }

@@ -178,6 +178,7 @@ type AgentPatch struct {
 	SystemPrompt   *string
 	Model          *string
 	Tools          *[]string
+	KBIDs          *[]int64
 	Runner         *string
 	MaxConcurrency *int
 	TokenBudget24h *int

@@ -87,3 +87,41 @@ func TestKBInjectionBudgetAndFailOpen(t *testing.T) {
 		t.Fatalf("超 8 条预算: %d", strings.Count(seg, "\n- ["))
 	}
 }
+
+// B：agent 默认知识库——任务未绑时兜底注入；任务显式绑定优先于 agent 默认。
+func TestAgentDefaultKB(t *testing.T) {
+	st := store.NewMemStore()
+	s := New(st, NewHub(st))
+	ctx := context.Background()
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "巡检手册"})
+	st.SaveKBDoc(ctx, &model.KBDoc{KBID: kid, Name: "规程", Content: "巡检必须检查磁盘使用率与慢查询堆积情况。"})
+	aid, _ := st.CreateAgent(ctx, &model.Agent{Name: "默认库agent", Model: "mock", Runner: "mock", Enabled: true, KBIDs: []int64{kid}})
+
+	run := func(title, prompt string, kbIDs ...int64) string {
+		tid, _ := st.CreateTask(ctx, &model.Task{Title: title, Prompt: prompt, AgentID: aid, KBIDs: kbIDs})
+		_ = st.UpdateTask(ctx, tid, store.TaskPatch{Status: ptrStatus(model.TaskRunning)})
+		task, _ := st.GetTask(ctx, tid)
+		capR := &captureRunner{}
+		runner.Register("mock", capR)
+		t.Cleanup(func() { runner.Register("mock", runner.NewMock()) })
+		s.execute(ctx, *task)
+		if capR.captured == nil {
+			t.Fatal("execute 未运行")
+		}
+		return capR.captured.Task.Prompt
+	}
+
+	// 任务未绑 → agent 默认库兜底
+	prompt := run("磁盘巡检", "检查磁盘")
+	if !strings.Contains(prompt, "[参考资料（知识库检索）]") || !strings.Contains(prompt, "磁盘使用率") {
+		t.Fatalf("agent 默认库未兜底注入: %q", prompt)
+	}
+
+	// 任务显式绑另一个库 → 覆盖默认（不含默认库内容）
+	kid2, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "其他库"})
+	st.SaveKBDoc(ctx, &model.KBDoc{KBID: kid2, Name: "无关文档", Content: "磁盘使用率"})
+	prompt2 := run("磁盘巡检2", "检查磁盘", kid2)
+	if !strings.Contains(prompt2, "其他库") {
+		t.Fatalf("任务显式绑定未覆盖 agent 默认: %q", prompt2)
+	}
+}

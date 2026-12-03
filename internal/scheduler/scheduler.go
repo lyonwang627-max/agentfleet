@@ -325,13 +325,18 @@ func (s *Scheduler) execute(ctx context.Context, task model.Task) {
 	// K2 任务检索增强：绑定 KB 的任务按标题+prompt 检索 → 注入「知识库检索」段。
 	// 与记忆注入同模式：确定性注入不跑 LLM；每库 top4、总预算 8 条 + 3000 字符
 	// （chunk 比记忆长，预算相应放宽）——防检索膨胀反噬上下文（I6 同款教训）。
-	if len(task.KBIDs) > 0 {
+	// B：任务未显式绑定时用 agent 默认库（数字员工的知识装备；显式任务绑定优先）。
+	kbSource := task.KBIDs
+	if len(kbSource) == 0 && len(agent.KBIDs) > 0 {
+		kbSource = agent.KBIDs
+	}
+	if len(kbSource) > 0 {
 		const kbMaxChunks, kbMaxChars = 8, 3000
 		query := task.Title + "\n" + task.Prompt
 		var kbLines []string
 		charBudget := kbMaxChars
 	kbLoop:
-		for _, kid := range task.KBIDs {
+		for _, kid := range kbSource {
 			kb, err := s.store.GetKB(ctx, kid)
 			if err != nil {
 				continue // KB 已删：跳过不阻塞执行（fail-open，同记忆注入）

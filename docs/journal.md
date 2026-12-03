@@ -885,3 +885,9 @@
 - automations.kb_ids additive 列 + AutomationPatch 双实现 + createAutomation 存在性校验（缺失 KB 400 同 taskIn）+ runAutomations 建任务透传 KBIDs——定时规则自动建的任务照常检索注入。
 - 测试：API 校验/回读 1 组 + scheduler 透传 1 组；10 包 -race 全绿。
 - K 系列打磨全部收口：详情页元数据（48040ed）/decide 观测锚点（fa7aacd）/Knowledge 测试（fb254fb）/Automation 绑定（本条）。
+
+## 2026-12-04 深夜切片：B——Agent 级默认知识库（今晚四连 1/4）
+
+- agents.kb_ids additive 列 + AgentPatch/草稿三函数/api updateAgent 解析/execute 兜底（任务未绑 KB 时用 agent 默认，显式任务绑定优先）。
+- **抓 I14 真 bug：patchFromDraft 只读 JSON 形态 []any，而 applyPatchToDraft 存类型化 []string/[]int64——mem 链路 PATCH tools 后 publish 静默丢字段**（pg 经 JSONB 序列化掩蔽）——patchFromDraft 兼容两形态修复 + tools 侧回归锁。
+- 前端 AgentDetail 配置面板 KB chips 多选（draft 值驱动，publish 落线）。测试：scheduler 兜底/显式优先 + store 草稿往返/tools 回归锁；全绿。

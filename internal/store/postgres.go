@@ -52,24 +52,26 @@ func unjsonb(b []byte, dst any) {
 
 func (p *PostgresStore) CreateAgent(ctx context.Context, a *model.Agent) (int64, error) {
 	err := p.pool.QueryRow(ctx,
-		`INSERT INTO agents(name, role, system_prompt, model, tools, runner, max_concurrency, token_budget_24h, enabled)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, created_at, updated_at`,
-		a.Name, a.Role, a.SystemPrompt, a.Model, jsonb(a.Tools), a.Runner, a.MaxConcurrency, a.TokenBudget24h, a.Enabled,
+		`INSERT INTO agents(name, role, system_prompt, model, tools, kb_ids, runner, max_concurrency, token_budget_24h, enabled)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, created_at, updated_at`,
+		a.Name, a.Role, a.SystemPrompt, a.Model, jsonb(a.Tools), jsonb(a.KBIDs), a.Runner, a.MaxConcurrency, a.TokenBudget24h, a.Enabled,
 	).Scan(&a.ID, &a.CreatedAt, &a.UpdatedAt)
 	return a.ID, err
 }
 
-const agentCols = `id, name, role, system_prompt, model, tools, runner, max_concurrency, token_budget_24h, enabled, created_at, updated_at, draft_config, COALESCE(ramping_version,0), COALESCE(ramp_pct,0)`
+const agentCols = `id, name, role, system_prompt, model, tools, COALESCE(kb_ids,'[]'::jsonb), runner, max_concurrency, token_budget_24h, enabled, created_at, updated_at, draft_config, COALESCE(ramping_version,0), COALESCE(ramp_pct,0)`
 
 func scanAgent(row pgx.Row) (*model.Agent, error) {
 	a := &model.Agent{}
-	var tools, draft []byte
-	if err := row.Scan(&a.ID, &a.Name, &a.Role, &a.SystemPrompt, &a.Model, &tools, &a.Runner,
+	var tools, draft, kbs []byte
+	if err := row.Scan(&a.ID, &a.Name, &a.Role, &a.SystemPrompt, &a.Model, &tools, &kbs, &a.Runner,
 		&a.MaxConcurrency, &a.TokenBudget24h, &a.Enabled, &a.CreatedAt, &a.UpdatedAt, &draft, &a.RampingVersion, &a.RampPct); err != nil {
 		return nil, err
 	}
 	a.Tools = []string{}
 	unjsonb(tools, &a.Tools)
+	a.KBIDs = []int64{}
+	unjsonb(kbs, &a.KBIDs)
 	unjsonb(draft, &a.DraftConfig)
 	return a, nil
 }
@@ -139,6 +141,9 @@ func (p *PostgresStore) UpdateAgent(ctx context.Context, id int64, patch AgentPa
 	}
 	if patch.Tools != nil {
 		add("tools", jsonb(*patch.Tools))
+	}
+	if patch.KBIDs != nil {
+		add("kb_ids", jsonb(*patch.KBIDs))
 	}
 	if patch.Runner != nil {
 		add("runner", *patch.Runner)

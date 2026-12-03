@@ -32,7 +32,8 @@ export default function AgentDetail() {
   );
 
   const a = agent.data;
-  const [form, setForm] = useState({ name: '', role: '', system_prompt: '', model: '', tools: '', max_concurrency: 1 });
+  const [form, setForm] = useState({ name: '', role: '', system_prompt: '', model: '', tools: '', max_concurrency: 1, kb_ids: [] as number[] });
+  const kbs = useApi(() => api.listKBs(), []);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export default function AgentDetail() {
         model: str('model', a.model),
         tools: Array.isArray(d.tools) ? (d.tools as string[]).join(',') : (a.tools ?? []).join(','),
         max_concurrency: num('max_concurrency', a.max_concurrency),
+        kb_ids: Array.isArray(d.kb_ids) ? (d.kb_ids as number[]) : (a.kb_ids ?? []),
       });
     }
   }, [a]);
@@ -72,6 +74,7 @@ export default function AgentDetail() {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        kb_ids: form.kb_ids,
         max_concurrency: Math.max(1, Math.floor(form.max_concurrency) || 1),
       });
       await agent.reload();
@@ -169,6 +172,32 @@ export default function AgentDetail() {
               onChange={(v) => setForm((f) => ({ ...f, tools: v }))}
               inputCls={inputCls}
             />
+            {(kbs.data?.items.length ?? 0) > 0 && (
+              <div>
+                <div className="mb-1.5 text-[11px] text-muted">默认知识库（任务未选时兜底检索注入，publish 落线）</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {kbs.data?.items.map((k) => {
+                    const on = form.kb_ids.includes(k.id);
+                    return (
+                      <button
+                        key={k.id}
+                        onClick={() =>
+                          setForm((f) => ({
+                            ...f,
+                            kb_ids: on ? f.kb_ids.filter((x) => x !== k.id) : [...f.kb_ids, k.id],
+                          }))
+                        }
+                        className={`rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                          on ? 'border-accent-dim bg-accent/10 text-accent' : 'border-border text-muted hover:text-fg'
+                        }`}
+                      >
+                        {k.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {err && <ErrorText>{err}</ErrorText>}
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted">

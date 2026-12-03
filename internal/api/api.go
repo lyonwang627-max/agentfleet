@@ -409,6 +409,15 @@ func (s *Server) patchAgent(w http.ResponseWriter, r *http.Request) {
 		}
 		patch.Tools = &tools
 	}
+	if v, ok := in["kb_ids"].([]any); ok {
+		kbids := []int64{}
+		for _, f := range v {
+			if n, ok := f.(float64); ok {
+				kbids = append(kbids, int64(n))
+			}
+		}
+		patch.KBIDs = &kbids
+	}
 	// I14 草稿/发布双态：PATCH 只进草稿——编辑不再直接改线上配置（在途 run 不受影响），
 	// POST /agents/{id}/publish 显式落线（落线时经 F2 版本链快照可回溯）
 	if err := s.Store.UpdateAgentDraft(r.Context(), id, patch); err != nil {

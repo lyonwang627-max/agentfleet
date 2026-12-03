@@ -147,6 +147,9 @@ func (m *MemStore) applyAgentPatch(a *model.Agent, p AgentPatch) error {
 	if p.Tools != nil {
 		a.Tools = *p.Tools
 	}
+	if p.KBIDs != nil {
+		a.KBIDs = *p.KBIDs
+	}
 	if p.Runner != nil {
 		a.Runner = *p.Runner
 	}

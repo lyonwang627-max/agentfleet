@@ -10,6 +10,7 @@ type Agent struct {
 	SystemPrompt   string         `json:"system_prompt"`
 	Model          string         `json:"model"`
 	Tools          []string       `json:"tools"`
+	KBIDs          []int64        `json:"kb_ids,omitempty"` // B：agent 默认绑定知识库（任务未绑时兜底检索注入）
 	Runner         string         `json:"runner"` // llm | mock
 	MaxConcurrency int            `json:"max_concurrency"`
 	TokenBudget24h int            `json:"token_budget_24h"`
