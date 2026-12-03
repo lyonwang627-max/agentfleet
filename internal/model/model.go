@@ -123,6 +123,14 @@ type Conversation struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// ConversationVar 会话持久变量（ADR-0003 M3，Dify conversation.* 等价）：
+// 跨轮状态（聊到哪/用户偏好什么）——I6 折叠时注入「已知状态」段，不再因时间线压缩丢失。
+type ConversationVar struct {
+	Key       string    `json:"key"`
+	Value     string    `json:"value"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 // ConversationSummary 会话列表项（F6 回放数据层）：含消息数与关联 run 数。
 type ConversationSummary struct {
 	ID           int64     `json:"id"`

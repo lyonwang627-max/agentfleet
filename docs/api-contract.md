@@ -176,3 +176,8 @@ SSE 事件：`automation.fired`（触发建任务）/ `automation.update`（CRUD
 - `POST /api/v1/memories/{id}/approve`（草稿生效）/ `POST /api/v1/memories/{id}/expire`（人工失效）/ `DELETE /api/v1/memories/{id}`
 - 注入语义：execute 时 active 记忆确定性注入「已知背景（长期记忆）」段（≤10 条 + ≤2000 字符，超限最近的优先）；M2 = run 完成后 judge 旁路抽取 0-3 条落 draft 池（不自动生效，人审 approve 后 active）
 
+### 会话持久变量（ADR-0003 M3，conversation.* 等价）
+
+- `POST /api/v1/conversations/{id}/vars` body `{"key","value"}` → `{"key","value"}`（upsert：同 key 覆盖）；`GET /api/v1/conversations/{id}/vars` → `{items:[{key,value,updated_at}],total}`（key 升序）
+- 注入语义：1:1 chat（sync/stream）与群聊 buildRoomPrompt 的时间线尾部追加「已知状态（会话变量）」段（≤600 rune）——I6 折叠丢较早消息后跨轮关键状态确定性保留
+

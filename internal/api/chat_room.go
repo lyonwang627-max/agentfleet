@@ -186,6 +186,7 @@ func (s *Server) buildRoomPrompt(ctx context.Context, convID int64, agent *model
 	msgs, _ := s.Store.ListMessages(ctx, convID)
 	// I6：时间线上限——超阈值时较早消息折叠为单行摘要（此前全量无界增长）
 	tl, _ := chatHistoryTranscript(msgs, roomKeepRecent)
+	tl += s.convVarsSection(ctx, convID)
 	return fmt.Sprintf(`你在一次群聊协作中被 @（%s）。会话时间线：
 
 %s
@@ -290,4 +291,41 @@ func containsStr(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// ---- 会话持久变量（ADR-0003 M3）----
+
+func (s *Server) setConversationVar(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil ||
+		strings.TrimSpace(in.Key) == "" || strings.TrimSpace(in.Value) == "" {
+		writeErr(w, http.StatusBadRequest, errors.New("key 与 value 必填"))
+		return
+	}
+	if _, err := s.Store.GetConversation(r.Context(), pathID(r)); err != nil {
+		writeErr(w, http.StatusNotFound, err)
+		return
+	}
+	if err := s.Store.SetConversationVar(r.Context(), pathID(r), strings.TrimSpace(in.Key), strings.TrimSpace(in.Value)); err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.publish(r.Context(), "conversation.update", map[string]any{"conversation_id": pathID(r), "action": "var_set", "key": in.Key})
+	writeJSON(w, http.StatusOK, map[string]any{"key": in.Key, "value": in.Value})
+}
+
+func (s *Server) listConversationVars(w http.ResponseWriter, r *http.Request) {
+	if _, err := s.Store.GetConversation(r.Context(), pathID(r)); err != nil {
+		writeErr(w, http.StatusNotFound, err)
+		return
+	}
+	items, err := s.Store.ListConversationVars(r.Context(), pathID(r))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
 }

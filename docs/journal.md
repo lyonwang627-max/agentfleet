@@ -891,3 +891,10 @@
 - agents.kb_ids additive 列 + AgentPatch/草稿三函数/api updateAgent 解析/execute 兜底（任务未绑 KB 时用 agent 默认，显式任务绑定优先）。
 - **抓 I14 真 bug：patchFromDraft 只读 JSON 形态 []any，而 applyPatchToDraft 存类型化 []string/[]int64——mem 链路 PATCH tools 后 publish 静默丢字段**（pg 经 JSONB 序列化掩蔽）——patchFromDraft 兼容两形态修复 + tools 侧回归锁。
 - 前端 AgentDetail 配置面板 KB chips 多选（draft 值驱动，publish 落线）。测试：scheduler 兜底/显式优先 + store 草稿往返/tools 回归锁；全绿。
+
+## 2026-12-04 深夜切片：D——会话持久变量 KV（ADR-0003 M3 收官，今晚四连 2/4）
+
+- conversation_vars 表（PK(conv_id,key) ON CONFLICT upsert + FK CASCADE）+ store 双实现（mem convVars map / pg ON CONFLICT DO UPDATE）。
+- API 两端点：POST /conversations/{id}/vars（upsert，缺会话 404/缺参 400）+ GET（key 升序）。
+- **I6 注入接线**：convVarsSection helper（≤600 rune 预算）——1:1 chat sync/stream 与群聊 buildRoomPrompt 三处时间线尾部追加「已知状态（会话变量）」段；折叠丢较早消息后跨轮关键状态确定性保留（三层记忆模型最后一块缺位补齐，Dify conversation.* 等价）。
+- 测试：API 生命周期（400/404/upsert 覆盖/key 升序）+ chat 注入（mock 回显含「已知状态」段与值）+ pg 冒烟 upsert 往返；契约补登。

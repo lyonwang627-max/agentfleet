@@ -120,6 +120,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/chat/room", s.chatRoom)             // I31 群聊（@ 唤醒）
 	mux.HandleFunc("GET /api/v1/conversations", s.listConversations) // F6 回放数据层
 	mux.HandleFunc("GET /api/v1/conversations/{id}", s.getConversation)
+	mux.HandleFunc("GET /api/v1/conversations/{id}/vars", s.listConversationVars) // ADR-0003 M3 会话持久变量
+	mux.HandleFunc("POST /api/v1/conversations/{id}/vars", s.setConversationVar)
 
 	// gateway 用量
 	mux.HandleFunc("GET /api/v1/usage", s.usage)
@@ -1001,6 +1003,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 	if transcript == "" {
 		transcript = in.Message
 	}
+	transcript += s.convVarsSection(ctx, convID)
 	reply, tokens, err := s.LLM.Chat(ctx, agent.SystemPrompt, transcript, 900)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err)

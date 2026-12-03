@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -57,4 +58,29 @@ func historyLine(m model.Message, head int) string {
 		c = string(r[:head]) + "…"
 	}
 	return "[" + who + "] " + c
+}
+
+// convVarsSection 会话持久变量注入段（ADR-0003 M3）：I6 折叠丢较早消息后，
+// 跨轮关键状态经「已知状态」段确定性保留（不跑 LLM，同记忆/知识库注入模式）。
+// 预算：总长 ≤600 rune——变量是锚点不是全文，膨胀防反噬。
+func (s *Server) convVarsSection(ctx context.Context, convID int64) string {
+	vars, err := s.Store.ListConversationVars(ctx, convID)
+	if err != nil || len(vars) == 0 {
+		return ""
+	}
+	const maxChars = 600
+	charBudget := maxChars
+	lines := []string{}
+	for _, v := range vars {
+		line := "- " + v.Key + ": " + v.Value
+		if len([]rune(line)) > charBudget {
+			break
+		}
+		lines = append(lines, line)
+		charBudget -= len([]rune(line))
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "\n\n[已知状态（会话变量）]\n" + strings.Join(lines, "\n")
 }

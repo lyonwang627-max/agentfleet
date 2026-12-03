@@ -24,6 +24,7 @@ type MemStore struct {
 	runs          map[int64]*model.Run
 	steps         map[int64][]model.RunStep // run_id -> steps
 	convos        map[int64]*model.Conversation
+	convVars      map[int64]map[string]*model.ConversationVar
 	msgs          map[int64][]model.Message // conversation_id -> messages
 	usage         []model.UsageEvent
 	datasets      map[int64]*model.EvalDataset
@@ -55,7 +56,7 @@ func NewMemStoreWithStrategy(name string) *MemStore {
 		kbDocs: map[int64]*model.KBDoc{}, kbChunks: map[int64][]model.KBChunk{},
 		claimStrategy: ClaimStrategyByName(name),
 		runs:          map[int64]*model.Run{}, steps: map[int64][]model.RunStep{},
-		convos: map[int64]*model.Conversation{}, msgs: map[int64][]model.Message{},
+		convos: map[int64]*model.Conversation{}, msgs: map[int64][]model.Message{}, convVars: map[int64]map[string]*model.ConversationVar{},
 		datasets: map[int64]*model.EvalDataset{}, cases: map[int64][]model.EvalCase{},
 		evalRuns: map[int64]*model.EvalRun{}, automations: map[int64]*model.Automation{},
 		apiKeys:       map[int64]*model.APIKey{},
@@ -429,6 +430,36 @@ func (m *MemStore) ListSteps(_ context.Context, runID int64) ([]model.RunStep, e
 }
 
 // ---- conversations ----
+
+// SetConversationVar upsert（ADR-0003 M3）：同 key 覆盖，updated_at 刷新。
+func (m *MemStore) SetConversationVar(_ context.Context, convID int64, key, value string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.convos[convID]; !ok {
+		return fmt.Errorf("conversation %d: %w", convID, ErrNotFound)
+	}
+	vars, ok := m.convVars[convID]
+	if !ok {
+		vars = map[string]*model.ConversationVar{}
+		m.convVars[convID] = vars
+	}
+	vars[key] = &model.ConversationVar{Key: key, Value: value, UpdatedAt: time.Now()}
+	return nil
+}
+
+func (m *MemStore) ListConversationVars(_ context.Context, convID int64) ([]model.ConversationVar, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if _, ok := m.convos[convID]; !ok {
+		return nil, fmt.Errorf("conversation %d: %w", convID, ErrNotFound)
+	}
+	out := []model.ConversationVar{}
+	for _, v := range m.convVars[convID] {
+		out = append(out, *v)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out, nil
+}
 
 func (m *MemStore) CreateConversation(_ context.Context, c *model.Conversation) (int64, error) {
 	m.mu.Lock()

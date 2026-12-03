@@ -125,3 +125,33 @@ func (p *PostgresStore) MarkAutomationRan(ctx context.Context, id int64, lastRun
 	_, err := p.pool.Exec(ctx, `UPDATE automations SET last_run=$2, next_run=$3 WHERE id=$1`, id, lastRun, nextRun)
 	return err
 }
+
+// ---- conversation vars（ADR-0003 M3）----
+
+// SetConversationVar upsert：同 (conversation_id, key) 覆盖并刷新 updated_at。
+func (p *PostgresStore) SetConversationVar(ctx context.Context, convID int64, key, value string) error {
+	_, err := p.pool.Exec(ctx,
+		`INSERT INTO conversation_vars(conversation_id, key, value, updated_at)
+		 VALUES ($1,$2,$3, now())
+		 ON CONFLICT (conversation_id, key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()`,
+		convID, key, value)
+	return err
+}
+
+func (p *PostgresStore) ListConversationVars(ctx context.Context, convID int64) ([]model.ConversationVar, error) {
+	rows, err := p.pool.Query(ctx,
+		`SELECT key, value, updated_at FROM conversation_vars WHERE conversation_id=$1 ORDER BY key`, convID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.ConversationVar{}
+	for rows.Next() {
+		var v model.ConversationVar
+		if err := rows.Scan(&v.Key, &v.Value, &v.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}

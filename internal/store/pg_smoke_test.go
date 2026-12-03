@@ -341,3 +341,27 @@ func TestMemDatasetVersioning(t *testing.T) {
 		t.Fatalf("eval run 应记录版本 2: %d", run.DatasetVersion)
 	}
 }
+
+// M3：conversation_vars upsert 往返（真 PG ON CONFLICT 语义）。
+func TestPostgresConversationVars(t *testing.T) {
+	p := newEmbeddedPG(t)
+	ctx := context.Background()
+	aid, err := p.CreateAgent(ctx, &model.Agent{Name: "pg-vars", Model: "mock", Runner: "mock", Enabled: true})
+	if err != nil {
+		t.Fatalf("CreateAgent: %v", err)
+	}
+	convID, err := p.CreateConversation(ctx, &model.Conversation{AgentID: aid, Title: "t"})
+	if err != nil {
+		t.Fatalf("CreateConversation: %v", err)
+	}
+	if err := p.SetConversationVar(ctx, convID, "stage", "staging"); err != nil {
+		t.Fatalf("SetConversationVar: %v", err)
+	}
+	if err := p.SetConversationVar(ctx, convID, "stage", "prod"); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	vars, err := p.ListConversationVars(ctx, convID)
+	if err != nil || len(vars) != 1 || vars[0].Value != "prod" {
+		t.Fatalf("upsert 往返不符: %+v err=%v", vars, err)
+	}
+}

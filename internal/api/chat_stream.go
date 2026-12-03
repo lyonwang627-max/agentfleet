@@ -53,6 +53,7 @@ func (s *Server) chatStream(w http.ResponseWriter, r *http.Request) {
 	if transcript == "" {
 		transcript = in.Message
 	}
+	transcript += s.convVarsSection(ctx, convID)
 
 	var full []rune
 	tokens, streamErr := s.LLM.StreamChat(ctx, agent.SystemPrompt, transcript, 900, func(chunk string) {

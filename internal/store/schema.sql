@@ -89,6 +89,14 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS conversation_vars (
+  conversation_id BIGINT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  key             TEXT NOT NULL,
+  value           TEXT NOT NULL,
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (conversation_id, key)
+);
+
 -- I 系列 additive 列（目标表已在上方创建；曾因 ALTER 前置于 CREATE 导致全新部署 migrate 失败）
 
 CREATE TABLE IF NOT EXISTS usage_events (

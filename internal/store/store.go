@@ -65,6 +65,8 @@ type Store interface {
 	ListSteps(ctx context.Context, runID int64) ([]model.RunStep, error)
 
 	// conversations
+	SetConversationVar(ctx context.Context, convID int64, key, value string) error
+	ListConversationVars(ctx context.Context, convID int64) ([]model.ConversationVar, error)
 	CreateConversation(ctx context.Context, c *model.Conversation) (int64, error)
 	GetConversation(ctx context.Context, id int64) (*model.Conversation, error)
 	ListConversations(ctx context.Context, limit int) ([]model.ConversationSummary, error)

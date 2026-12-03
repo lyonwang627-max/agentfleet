@@ -144,3 +144,72 @@ func TestBuildRoomPromptCompressed(t *testing.T) {
 		t.Fatalf("room prompt 未有界: %d rune", r)
 	}
 }
+
+// ADR-0003 M3：会话持久变量——set/upsert/list API + I6 注入「已知状态」段。
+func TestConversationVarsLifecycle(t *testing.T) {
+	st := store.NewMemStore()
+	s := &Server{Store: st, Hub: scheduler.NewHub(st), LLM: gateway.New("mock"), StartedAt: time.Now()}
+	ctx := context.Background()
+	if _, err := st.CreateAgent(ctx, &model.Agent{Name: "var-chat", Model: "mock", Runner: "mock", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	convID, _ := st.CreateConversation(ctx, &model.Conversation{AgentID: 1, Title: "t"})
+
+	// 缺 value → 400
+	r0 := httptest.NewRequest("POST", "/api/v1/conversations/1/vars", strings.NewReader(`{"key":"stage"}`))
+	r0.SetPathValue("id", itoaInt64(convID))
+	w0 := httptest.NewRecorder()
+	s.setConversationVar(w0, r0)
+	if w0.Code != 400 {
+		t.Fatalf("缺 value 应 400: %d", w0.Code)
+	}
+	// set + upsert 覆盖
+	for _, v := range []struct{ k, val string }{{"stage", "staging"}, {"stage", "prod-稳定性"}, {"preference", "pgx"}} {
+		r := httptest.NewRequest("POST", "/api/v1/conversations/1/vars", strings.NewReader(`{"key":"`+v.k+`","value":"`+v.val+`"}`))
+		r.SetPathValue("id", itoaInt64(convID))
+		w := httptest.NewRecorder()
+		s.setConversationVar(w, r)
+		if w.Code != 200 {
+			t.Fatalf("set 应 200: %d", w.Code)
+		}
+	}
+	// list（upsert 后 stage 只剩最新值，key 升序）
+	rl := httptest.NewRequest("GET", "/api/v1/conversations/1/vars", nil)
+	rl.SetPathValue("id", itoaInt64(convID))
+	wl := httptest.NewRecorder()
+	s.listConversationVars(wl, rl)
+	if wl.Code != 200 || !strings.Contains(wl.Body.String(), "prod-稳定性") || strings.Count(wl.Body.String(), `"key"`) != 2 {
+		t.Fatalf("list 不符（upsert 后应 2 条且 stage 为新值）: %d %s", wl.Code, wl.Body.String())
+	}
+	// 不存在会话 → 404
+	r404 := httptest.NewRequest("POST", "/api/v1/conversations/1/vars", strings.NewReader(`{"key":"k","value":"v"}`))
+	r404.SetPathValue("id", "99999")
+	w404 := httptest.NewRecorder()
+	s.setConversationVar(w404, r404)
+	if w404.Code != 404 {
+		t.Fatalf("不存在会话应 404: %d", w404.Code)
+	}
+}
+
+// M3 注入语义：chat 轮次 prompt 带「已知状态」段（折叠与否均注入——变量是跨轮锚点）。
+func TestChatInjectsConvVars(t *testing.T) {
+	st := store.NewMemStore()
+	s := &Server{Store: st, Hub: scheduler.NewHub(st), LLM: gateway.New("mock"), StartedAt: time.Now()}
+	ctx := context.Background()
+	if _, err := st.CreateAgent(ctx, &model.Agent{Name: "var-chat2", Model: "mock", Runner: "mock", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	convID, _ := st.CreateConversation(ctx, &model.Conversation{AgentID: 1, Title: "t"})
+	_ = st.SetConversationVar(ctx, convID, "staging库", "只读副本")
+
+	r := httptest.NewRequest("POST", "/api/v1/chat", strings.NewReader(`{"agent_id":1,"conversation_id":` + itoaInt64(convID) + `,"message":"staging 库什么状态"}`))
+	w := httptest.NewRecorder()
+	s.chat(w, r)
+	if w.Code != 200 {
+		t.Fatalf("chat 应 200: %d", w.Code)
+	}
+	// mock 网关回显 prompt——注入段内容应出现在回复（=模型看到了）
+	if !strings.Contains(w.Body.String(), "已知状态（会话变量）") || !strings.Contains(w.Body.String(), "只读副本") {
+		t.Fatalf("chat prompt 未注入会话变量段: %s", w.Body.String()[:min(len(w.Body.String()), 300)])
+	}
+}
