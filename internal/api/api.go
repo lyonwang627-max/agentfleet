@@ -339,6 +339,7 @@ func (s *Server) agentSummary(ctx contextCtx, a *model.Agent) map[string]any {
 	}
 	return map[string]any{"id": a.ID, "name": a.Name, "role": a.Role, "model": a.Model,
 		"runner": a.Runner, "enabled": a.Enabled, "max_concurrency": a.MaxConcurrency,
+		"kb_ids":  a.KBIDs, // B：默认知识库（详情/列表读路径——白名单 map 需显式带出）
 		"running": running, "queued": queued, "created_at": a.CreatedAt}
 }
 
