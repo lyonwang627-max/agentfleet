@@ -269,6 +269,7 @@ type agentIn struct {
 	SystemPrompt   string   `json:"system_prompt"`
 	Model          string   `json:"model"`
 	Tools          []string `json:"tools"`
+	KBIDs          []int64  `json:"kb_ids"` // B：agent 默认绑定知识库（创建时直配）
 	Runner         string   `json:"runner"`
 	MaxConcurrency int      `json:"max_concurrency"`
 	TokenBudget24h int      `json:"token_budget_24h"`
@@ -293,8 +294,15 @@ func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) {
 	if in.MaxConcurrency <= 0 {
 		in.MaxConcurrency = 1
 	}
+	// B：默认库存在性校验（同 taskIn/automationIn——缺失 KB 创建即拒）
+	for _, kid := range in.KBIDs {
+		if _, err := s.Store.GetKB(r.Context(), kid); err != nil {
+			writeErr(w, http.StatusBadRequest, fmt.Errorf("知识库 %d 不存在", kid))
+			return
+		}
+	}
 	a := &model.Agent{Name: in.Name, Role: in.Role, SystemPrompt: in.SystemPrompt, Model: in.Model,
-		Tools: in.Tools, Runner: in.Runner, MaxConcurrency: in.MaxConcurrency,
+		Tools: in.Tools, KBIDs: in.KBIDs, Runner: in.Runner, MaxConcurrency: in.MaxConcurrency,
 		TokenBudget24h: in.TokenBudget24h, Enabled: true}
 	id, err := s.Store.CreateAgent(r.Context(), a)
 	if err != nil {

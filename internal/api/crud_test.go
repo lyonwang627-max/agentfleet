@@ -193,3 +193,38 @@ func TestKBRetrievalEvalHTTP(t *testing.T) {
 		t.Fatalf("不存在库应 404: %d", w2.Code)
 	}
 }
+
+// B：createAgent HTTP 路径 kb_ids 直配（store 层有而 HTTP 入参漏接的真缺口回归锁）。
+func TestCreateAgentKBIDs(t *testing.T) {
+	st := store.NewMemStore()
+	s := &Server{Store: st, Hub: scheduler.NewHub(st), StartedAt: time.Now()}
+	ctx := context.Background()
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "手册"})
+
+	body := `{"name":"a","model":"mock","runner":"mock","kb_ids":[` + itoaInt64(kid) + `]}`
+	req := httptest.NewRequest("POST", "/api/v1/agents", strings.NewReader(body))
+	w := httptest.NewRecorder()
+	s.createAgent(w, req)
+	if w.Code != 201 {
+		t.Fatalf("创建应 201: %d %s", w.Code, w.Body.String())
+	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &created)
+	got, err := st.GetAgent(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("回读失败: %v", err)
+	}
+	if len(got.KBIDs) != 1 || got.KBIDs[0] != kid {
+		t.Fatalf("agent kb_ids 未持久化: %v", got.KBIDs)
+	}
+	// 缺失 KB → 400
+	bad := `{"name":"b","model":"mock","runner":"mock","kb_ids":[99999]}`
+	req2 := httptest.NewRequest("POST", "/api/v1/agents", strings.NewReader(bad))
+	w2 := httptest.NewRecorder()
+	s.createAgent(w2, req2)
+	if w2.Code != 400 {
+		t.Fatalf("缺失 KB 应 400: %d", w2.Code)
+	}
+}
