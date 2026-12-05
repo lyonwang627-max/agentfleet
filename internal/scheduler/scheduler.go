@@ -333,7 +333,14 @@ func (s *Scheduler) execute(ctx context.Context, task model.Task) {
 	var kbCitations []model.Citation // A：知识引用溯源（与注入段同源，CreateRun 后落 run）
 	if len(kbSource) > 0 {
 		const kbMaxChunks, kbMaxChars = 8, 3000
-		query := task.Title + "\n" + task.Prompt
+		// F3 审批记录写进 task.Prompt（流程元数据）——不参与知识检索 query：
+		// 其专有词（审批意见/人工放行）在知识文档中不存在，段间 AND 会让检索全灭
+		// （真机实证：approve 重跑检索 0 命中、注入段消失）
+		retrievalPrompt := task.Prompt
+		if i := strings.Index(retrievalPrompt, "\n\n[审批记录]"); i >= 0 {
+			retrievalPrompt = retrievalPrompt[:i]
+		}
+		query := task.Title + "\n" + retrievalPrompt
 		var kbLines []string
 		charBudget := kbMaxChars
 	kbLoop:

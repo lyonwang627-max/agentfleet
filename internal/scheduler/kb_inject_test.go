@@ -156,3 +156,34 @@ func TestKBCitationsOnRun(t *testing.T) {
 		t.Fatalf("citation 字段不符: %+v", c)
 	}
 }
+
+// F3 交互回归：审批记录写进 task.Prompt 后，检索 query 须剥离审批段——
+// 否则「人工放行/演示验收」等流程词在知识文档中不存在，段间 AND 检索全灭。
+func TestKBQueryStripsApprovalRecord(t *testing.T) {
+	st := store.NewMemStore()
+	s := New(st, NewHub(st))
+	ctx := context.Background()
+	kid, _ := st.CreateKB(ctx, &model.KnowledgeBase{Name: "巡检手册"})
+	st.SaveKBDoc(ctx, &model.KBDoc{KBID: kid, Name: "规程", Content: "巡检必须检查磁盘使用率与慢查询堆积情况。"})
+	aid, _ := st.CreateAgent(ctx, &model.Agent{Name: "appr", Model: "mock", Runner: "mock", Enabled: true, KBIDs: []int64{kid}})
+
+	tid, _ := st.CreateTask(ctx, &model.Task{Title: "磁盘巡检", Prompt: "检查磁盘\n\n[审批记录] 2026-12-05 10:09 人工放行\n审批意见: 演示验收", AgentID: aid})
+	_ = st.UpdateTask(ctx, tid, store.TaskPatch{Status: ptrStatus(model.TaskRunning)})
+	task, _ := st.GetTask(ctx, tid)
+	capR := &captureRunner{}
+	runner.Register("mock", capR)
+	t.Cleanup(func() { runner.Register("mock", runner.NewMock()) })
+	s.execute(ctx, *task)
+
+	if capR.captured == nil {
+		t.Fatal("execute 未运行")
+	}
+	prompt := capR.captured.Task.Prompt
+	if !strings.Contains(prompt, "[参考资料（知识库检索）]") {
+		t.Fatal("审批记录污染了检索 query——注入段消失")
+	}
+	runs, _ := st.ListRuns(ctx, tid)
+	if len(runs) == 0 || len(runs[0].Citations) != 1 {
+		t.Fatalf("citations 应落: %+v", runs)
+	}
+}
